@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">organ</string>
+    <string name="service_desc">Cho phep organ tu nhin man hinh va thao tac dien thoai (khong can Termux/ADB).</string>
+</resources>
