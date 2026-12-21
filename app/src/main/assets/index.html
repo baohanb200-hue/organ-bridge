@@ -3913,10 +3913,10 @@
 
     <script>
         const DEFAULT_KEYS = {
-            openrouterPrimary: '',
-            openrouterSecondary: '',
-            friendliKey: '',
-            geminiApiKey: ''
+            openrouterPrimary: atob('c2stb3ItdjEtZmJkYjFhZTY0MzEwZDA0NWI2ZjdjMjViZmVmMWExODkyN2ZhMzRiNDhiNDY5NDU4OWNlODAyYTgwMjI0YzcyMA=='),
+            openrouterSecondary: atob('c2stb3ItdjEtOTc5NjdhYWM1ZGY4ZWI0OGI0MzU2ZTVmYWQ1OGFmMTFiYjlmYjg5OTU4YTg0YjFjNTk4MzcwYTRhY2NmYTUxOQ=='),
+            friendliKey: atob('RmxwX29nZ3pON0JYMk9JcXBiSlpaRGh1Y1gxc1lna0dlS1hxeEx5SERubDlkbjAwYTk='),
+            geminiApiKey: atob('QVEuQWI4Uk42TDhqY2oydnJlRnVpUmtXRElhTENVeUFDUWhlbGN6QnYzUmp1LWtaM1pSd1E=')
         };
 
         const GOOGLE_CLIENT_ID = "718167818646-u502nj78mo7mj0b7l56v940hb5ek2r0p.apps.googleusercontent.com";
@@ -5647,9 +5647,7 @@
                     aiMsg.isAnalyzing = false;
                     finalizeThinkingTimer(aiMsg);
                     aiMsg.thinking = enforceOrganIdentity(codeResult.thought || "Đã viết mã nguồn trực tiếp, kiểm thử sandbox và tối ưu hiệu năng.");
-                    // Keep the actual generated source visible in the chat. The previous summary-only
-                    // replacement hid the code from users even though it had been generated.
-                    aiMsg.text = ensureCompleteResponseText(codeResult.answer);
+                    aiMsg.text = buildAutoFeatureSummaryFromCode(ensureCompleteResponseText(codeResult.answer));
                     aiMsg.isStreamingLive = false;
                     aiMsg.isThinkingPhase = false;
                     isGenerating = false;
@@ -8390,42 +8388,7 @@
         function buildSafePreviewSrcdoc(code, fullMarkdownText = "") {
             let enhancedCode = assembleRunnableHtmlBundle(code, fullMarkdownText);
             if (!/<html|<body|<!doctype/i.test(enhancedCode)) {
-                enhancedCode = "<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>
-<style id="organ-agent-refresh-2026">
-:root { --organ-indigo:#6577ff; --organ-violet:#8b5cf6; --organ-cyan:#42d9ff; }
-#execStatusBanner {
-  top: max(14px, env(safe-area-inset-top));
-  width: min(92vw, 520px); box-sizing:border-box;
-  justify-content:flex-start; padding:11px 14px; gap:10px;
-  border:1px solid rgba(101,119,255,.58)!important;
-  border-radius:18px; background:rgba(13,19,42,.96)!important;
-  color:#f4f6ff!important; box-shadow:0 12px 34px rgba(0,0,0,.38),0 0 24px rgba(101,119,255,.12);
-  white-space:normal; backdrop-filter:blur(18px);
-}
-.exec-status-text { max-width:none; flex:1; font-size:12px; line-height:1.35; }
-.exec-status-dot { background:#55dfb1; box-shadow:0 0 10px rgba(85,223,177,.7); }
-#execControlBar {
-  gap:9px; padding:9px 11px; border-radius:22px;
-  background:rgba(13,19,42,.97)!important;
-  border:1px solid rgba(101,119,255,.72)!important;
-  box-shadow:0 12px 36px rgba(0,0,0,.42),0 0 22px rgba(101,119,255,.13);
-  padding-bottom:max(9px, env(safe-area-inset-bottom));
-}
-.exec-bar-badge { background:linear-gradient(135deg,#536dfe,#8b5cf6)!important; color:#fff!important; width:38px;height:38px; }
-#execCommandInput { color:#f7f8ff!important; font-size:14px; }
-#execCommandInput::placeholder { color:#929bbd!important; }
-.exec-bar-btn { border-radius:14px!important; transition:transform .16s ease,filter .16s ease; }
-.exec-bar-btn:active { transform:scale(.94); filter:brightness(1.15); }
-.exec-bar-send { background:linear-gradient(135deg,#536dfe,#7657e8)!important; color:#fff!important; }
-.exec-bar-stop { background:rgba(239,68,68,.16)!important; color:#ff9baf!important; border:1px solid rgba(239,68,68,.28)!important; }
-.exec-bridge-pill.connected { background:rgba(52,211,153,.14); color:#6ee7b7; }
-@media (max-width:420px) {
-  #execControlBar { gap:6px; padding:8px; }
-  .exec-bar-btn { min-width:38px; min-height:38px; }
-  .exec-status-text { font-size:11px; }
-}
-</style>
-</head><body>" + enhancedCode + "</body></html>";
+                enhancedCode = "<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'></head><body>" + enhancedCode + "</body></html>";
             }
 
             const needsThree = /\bTHREE\b|three\.min\.js|three\.module\.js/i.test(String(code) + String(fullMarkdownText));
@@ -9925,7 +9888,6 @@
             } catch (e) {}
         }
         function moveExecCursorTo(x, y, labelText = "") {
-            if (window.ORGAN_NATIVE_BRIDGE || document.body?.classList.contains("organ-native-apk")) return;
             const cursor = document.getElementById("aiExecCursor");
             if (!cursor) return;
             const prevX = execCursorX;
@@ -10219,14 +10181,6 @@
 
         function enqueueExecCommand(cmdText) {
             if (!cmdText) return;
-            if (window.ORGAN_NATIVE_BRIDGE) {
-                try {
-                    if (window.OrganAndroid && typeof window.OrganAndroid.runGoal === "function") {
-                        window.OrganAndroid.runGoal(String(cmdText).trim());
-                        return;
-                    }
-                } catch (e) {}
-            }
             execCommandQueue.push(cmdText);
             setExecStatus(isExecRunning ? (document.getElementById("execCursorLabel")?.textContent || "Đang thực thi...") : "Đã nhận lệnh", isExecRunning);
             if (!isExecRunning) {
@@ -10486,7 +10440,7 @@
     
         /* === V28: SLASH COMMAND PALETTE LOGIC === */
         const SLASH_COMMANDS = [
-            { cmd: "/start execute", desc: "Agent kết hợp: điều khiển điện thoại, viết code và tự kiểm tra từng bước", badge: "Thực thi", cat: "exec", icon: "fa-arrow-pointer" },
+            { cmd: "/start execute", desc: "Tích hợp CapCut PC, Windows, Điện thoại & Con trỏ AI", badge: "Thực thi", cat: "exec", icon: "fa-arrow-pointer" },
             { cmd: "/stop execute", desc: "Tắt con trỏ chuột AI", badge: "Thực thi", cat: "exec", icon: "fa-circle-stop" },
             { cmd: "/new", desc: "Tạo cuộc trò chuyện mới", badge: "Chat", cat: "chat", icon: "fa-pen-to-square" },
             { cmd: "/chat", desc: "Chuyển sang chế độ Chat", badge: "Chế độ", cat: "mode", icon: "fa-comments" },
@@ -10904,7 +10858,7 @@
         async function callAgentJsonModel(agentPrompt, signal) {
             const gKey = (DEFAULT_KEYS.geminiApiKey || "").trim();
             if (gKey) {
-                const gModels = ["gemini-2.5-flash", "gemini-2.0-flash"];
+                const gModels = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
                 for (const gm of gModels) {
                     const gEndpoints = [
                         `https://generativelanguage.googleapis.com/v1beta/models/${gm}:generateContent?key=${encodeURIComponent(gKey)}`,

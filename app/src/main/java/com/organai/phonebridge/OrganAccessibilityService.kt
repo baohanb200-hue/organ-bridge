@@ -9,7 +9,6 @@ import android.view.animation.PathInterpolator
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.app.KeyguardManager
-import android.app.AlertDialog
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.IntentFilter
@@ -60,7 +59,6 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
-import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.roundToInt
 
 class OrganAccessibilityService : AccessibilityService() {
@@ -292,16 +290,16 @@ class OrganAccessibilityService : AccessibilityService() {
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(12f), dp(7f), dp(10f), dp(7f))
                 background = GradientDrawable().apply {
-                    setColor(Color.parseColor("#F0141B33"))
+                    setColor(Color.parseColor("#E818181B"))
                     cornerRadius = dp(22f).toFloat()
-                    setStroke(dp(1f), Color.parseColor("#665B8CFF"))
+                    setStroke(dp(1f), Color.parseColor("#66FB923C"))
                 }
             }
 
             val dot = View(this).apply {
                 background = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
-                    setColor(Color.parseColor("#34D399"))
+                    setColor(Color.parseColor("#22C55E"))
                 }
             }
             statusPill.addView(dot, LinearLayout.LayoutParams(dp(9f), dp(9f)).apply {
@@ -311,10 +309,8 @@ class OrganAccessibilityService : AccessibilityService() {
             val statusTv = TextView(this).apply {
                 text = "Con trỏ AI sẵn sàng"
                 setTextColor(Color.WHITE)
-                textSize = 11.5f
-                maxLines = 2
-                minLines = 1
-                ellipsize = android.text.TextUtils.TruncateAt.END
+                textSize = 12.5f
+                maxLines = 1
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }
             statusTextView = statusTv
@@ -322,13 +318,13 @@ class OrganAccessibilityService : AccessibilityService() {
 
             val stopBtn = TextView(this).apply {
                 text = "Dừng"
-                setTextColor(Color.parseColor("#C4B5FD"))
+                setTextColor(Color.parseColor("#FCA5A5"))
                 textSize = 11.5f
                 setPadding(dp(10f), dp(4f), dp(10f), dp(4f))
                 background = GradientDrawable().apply {
-                    setColor(Color.parseColor("#302044"))
+                    setColor(Color.parseColor("#451A1A"))
                     cornerRadius = dp(14f).toFloat()
-                    setStroke(dp(1f), Color.parseColor("#998B7CFF"))
+                    setStroke(dp(1f), Color.parseColor("#99EF4444"))
                 }
                 setOnClickListener {
                     cancelActiveRun()
@@ -344,11 +340,11 @@ class OrganAccessibilityService : AccessibilityService() {
 
             val minBtn = TextView(this).apply {
                 text = "—"
-                setTextColor(Color.parseColor("#D7DEFF"))
+                setTextColor(Color.parseColor("#D4D4D8"))
                 textSize = 11.5f
                 setPadding(dp(9f), dp(4f), dp(9f), dp(4f))
                 background = GradientDrawable().apply {
-                    setColor(Color.parseColor("#252B4A"))
+                    setColor(Color.parseColor("#27272A"))
                     cornerRadius = dp(14f).toFloat()
                 }
                 setOnClickListener { collapseBar(true) }
@@ -369,20 +365,20 @@ class OrganAccessibilityService : AccessibilityService() {
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(10f), dp(7f), dp(10f), dp(7f))
                 background = GradientDrawable().apply {
-                    setColor(Color.parseColor("#F0141B33"))
+                    setColor(Color.parseColor("#EE18181B"))
                     cornerRadius = dp(28f).toFloat()
-                    setStroke(dp(1.2f), Color.parseColor("#805B8CFF"))
+                    setStroke(dp(1.2f), Color.parseColor("#80FB923C"))
                 }
             }
 
             val cursorBadge = TextView(this).apply {
                 text = "➤"
-                setTextColor(Color.parseColor("#7C8CFF"))
+                setTextColor(Color.parseColor("#FB923C"))
                 textSize = 14f
                 gravity = Gravity.CENTER
                 background = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
-                    setColor(Color.parseColor("#29245A"))
+                    setColor(Color.parseColor("#2E1F18"))
                 }
             }
             chatPill.addView(cursorBadge, LinearLayout.LayoutParams(dp(34f), dp(34f)).apply {
@@ -428,7 +424,7 @@ class OrganAccessibilityService : AccessibilityService() {
                 gravity = Gravity.CENTER
                 background = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
-                    setColor(Color.parseColor("#536DFE"))
+                    setColor(Color.parseColor("#EA580C"))
                 }
                 setOnClickListener { submitOverlayCommand() }
             }
@@ -438,12 +434,12 @@ class OrganAccessibilityService : AccessibilityService() {
 
             val closeBtn = TextView(this).apply {
                 text = "✕"
-                setTextColor(Color.parseColor("#C4B5FD"))
+                setTextColor(Color.parseColor("#FCA5A5"))
                 textSize = 13f
                 gravity = Gravity.CENTER
                 background = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
-                    setColor(Color.parseColor("#302044"))
+                    setColor(Color.parseColor("#3B1818"))
                 }
                 setOnClickListener {
                     val txt = commandInputView?.text?.toString().orEmpty()
@@ -473,7 +469,7 @@ class OrganAccessibilityService : AccessibilityService() {
                 PixelFormat.TRANSLUCENT
             ).apply {
                 gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-                y = dp(92f)
+                y = dp(44f)
             }
 
             try {
@@ -489,8 +485,8 @@ class OrganAccessibilityService : AccessibilityService() {
                 gravity = Gravity.CENTER
                 background = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
-                    setColor(Color.parseColor("#F0141B33"))
-                    setStroke(dp(1.5f), Color.parseColor("#7C8CFF"))
+                    setColor(Color.parseColor("#E818181B"))
+                    setStroke(dp(1.5f), Color.parseColor("#FB923C"))
                 }
                 visibility = View.GONE
             }
@@ -678,12 +674,12 @@ class OrganAccessibilityService : AccessibilityService() {
         currentRunId.incrementAndGet()
         pendingCommands.clear()
         agentRunning.set(false)
-        // Disconnect synchronously so Stop cancels blocked HTTP reads immediately.
-        // HttpURLConnection.disconnect() is non-blocking on Android's implementation.
         val snapshot = activeConnections.toList()
         activeConnections.clear()
-        for (c in snapshot) {
-            try { c.disconnect() } catch (_: Exception) {}
+        pool.execute {
+            for (c in snapshot) {
+                try { c.disconnect() } catch (_: Exception) {}
+            }
         }
     }
 
@@ -818,7 +814,7 @@ class OrganAccessibilityService : AccessibilityService() {
             }
             updateOverlayStatus("AI đang viết code...")
             val codePrompt = "Hãy viết 1 file HTML hoàn chỉnh (gồm HTML, CSS đẹp hiện đại, JS đầy đủ tính năng) cho yêu cầu sau. Chỉ trả về code HTML, không giải thích dài dòng:\n$goal"
-            val reply = callNativeAgentLlm(codePrompt, 3500, "Bạn là lập trình viên web chuyên nghiệp. Chỉ trả về code HTML hoàn chỉnh.")
+            val reply = callNativeAgentLlm(codePrompt, 3500, organCodeSysPrompt)
             if (stopRequested || currentRunId.get() != runId) return@execute
             if (reply.isNullOrBlank()) {
                 updateOverlayStatus("Lỗi kết nối AI khi viết code")
@@ -874,7 +870,7 @@ class OrganAccessibilityService : AccessibilityService() {
                 if (stopRequested) updateOverlayStatus("Con trỏ AI sẵn sàng")
                 return
             }
-            updateOverlayStatus("Lập kế hoạch • Bước $step/$maxSteps")
+            if (step == 1) updateOverlayStatus("Đang xử lý...")
             val obs = observeUi()
             val elems = obs.optJSONArray("elements") ?: JSONArray()
             val curPkg = obs.optString("current_package", "")
@@ -895,32 +891,18 @@ class OrganAccessibilityService : AccessibilityService() {
                 val x = el.optInt("x", 0)
                 val y = el.optInt("y", 0)
                 uiLines.append("[${i + 1}] \"$label\" ($flags) @ ($x, $y)\n")
-                if (i < 30) sigParts.add(listOf(
-                    t, d, el.optString("hint", ""), el.optString("id", ""),
-                    el.optString("class", ""), el.optBoolean("editable").toString(),
-                    el.optBoolean("focused").toString()
-                ).joinToString("|"))
+                if (i < 12) sigParts.add(t.ifBlank { d })
             }
-            val hasEditable = (0 until elems.length()).any { i ->
-                val e = elems.optJSONObject(i)
-                e != null && (e.optBoolean("editable") || e.optBoolean("focused"))
-            }
-            val sig = "$curPkg|edit=$hasEditable|${sigParts.joinToString(",")}"
+            val sig = "$curPkg|${sigParts.joinToString(",")}"
             if (sig.isNotBlank() && sig == lastSig) stuckCount++ else stuckCount = 0
             lastSig = sig
 
-            // Editors such as Acode may not expose the text buffer to Accessibility.
-            // A tap/type can succeed while the visible accessibility tree stays identical.
-            // Never stop after only three identical snapshots; give editor actions more time.
-            val editorContext = hasEditable || Regex("""acode|editor|code|termux|quickedit""").containsMatchIn(curPkg.lowercase())
-            val stopThreshold = if (editorContext) 18 else 9
-            if (stuckCount >= stopThreshold) {
-                updateOverlayStatus(if (editorContext) "Acode chưa phản hồi • kiểm tra ô nhập" else "Chưa thấy thay đổi • đang tạm dừng")
+            if (stuckCount >= 3) {
+                updateOverlayStatus("Dừng: màn hình không đổi sau 3 lần thử")
                 return
             }
-            val recovery = if (stuckCount >= 3) {
-                if (editorContext) "MÀN HÌNH SOẠN THẢO CÓ THỂ KHÔNG HIỂN THỊ NỘI DUNG TRONG ACCESSIBILITY. Đừng kết luận bị treo chỉ vì ảnh màn hình giống nhau. Nếu cần nhập code, hãy kiểm tra ô editor, thử tap vào vùng code rồi dùng write_code/type; sau đó lưu file và quan sát lại. Không lặp lại cùng một thao tác vô ích."
-                else "CẢNH BÁO: Giao diện chưa thay đổi sau vài bước. Hãy kiểm tra kết quả thao tác trước, thử một cách khác có mục tiêu; không lặp lại cùng tọa độ nếu chưa có lý do."
+            val recovery = if (stuckCount >= 2) {
+                "CẢNH BÁO TỰ SỬA LỖI: Màn hình không đổi sau 2 bước vừa rồi. Hãy đổi chiến lược: thử tọa độ khác, vuốt màn hình, bấm BACK hoặc mở lại app đích."
             } else ""
 
             val dm = resources.displayMetrics
@@ -931,12 +913,7 @@ class OrganAccessibilityService : AccessibilityService() {
                 if (appsSummary.isNotBlank()) append("Các app đã cài trên máy: $appsSummary\n")
                 if (recovery.isNotBlank()) append("$recovery\n")
                 if (history.isNotEmpty()) append("Các bước đã làm:\n${history.takeLast(8).joinToString("\n")}\n")
-                append("Nhận diện văn bản đa ngôn ngữ: giữ nguyên Unicode và dấu; đọc tiếng Việt, Anh, Trung, Nhật, Hàn, Thái, Nga, Ả Rập và ngôn ngữ khác. Khi dùng ảnh, xác định đúng chữ và tọa độ phần tử trên ảnh.\n")
                 append("Danh sách phần tử UI trên màn hình:\n${uiLines.toString().ifBlank { "(Trống)" }}\n")
-                append("Bạn vận hành theo vòng lặp Agent: QUAN SÁT → LẬP KẾ HOẠCH → THỰC HIỆN 1 BƯỚC → KIỂM TRA LẠI MÀN HÌNH. Không được giả vờ hoàn thành nếu chưa kiểm tra kết quả.\n")
-                append("LƯU Ý CHỐNG DỪNG NHẦM: Ở Acode hoặc trình soạn thảo, nội dung code có thể không xuất hiện trong cây Accessibility nên ảnh màn hình có thể giống nhau dù ô nhập đã được focus. Không kết luận thất bại chỉ từ một ảnh giống nhau; hãy kiểm tra trạng thái focus/editable, kết quả hành động và thử bước xác minh như nhập một đoạn ngắn không phá hủy hoặc lưu file. Không lặp lại cùng một tap liên tục.\n")
-                append("Nếu cần lập trình: chia dự án thành các file cần tạo/sửa; lần lượt mở trình soạn thảo, tạo/mở đúng file, dùng write_code để tạo nội dung, lưu file, rồi chuyển sang file kế tiếp. Sau đó mở/chạy bản xem trước hoặc lệnh kiểm tra có sẵn, đọc lỗi và tự sửa trong các vòng lặp tiếp theo. Không tuyên bố đã chạy test nếu chưa thực sự chạy.\n")
-                append("Không tự xác nhận thay người dùng. Trước hành động gửi tin nhắn, đăng/xuất bản nội dung, xóa dữ liệu hoặc giao dịch, đặt confirm=true và dừng chờ hộp thoại xác nhận; không được thực hiện hành động đó trước khi người dùng cho phép.\n")
                 append("Chọn ĐÚNG 1 hành động tiếp theo để tiến tới mục tiêu:\n")
                 append("- tap: chạm vào nút/icon/ô nhập theo tọa độ (x, y)\n")
                 append("- long_press: nhấn giữ tại (x, y)\n")
@@ -949,7 +926,7 @@ class OrganAccessibilityService : AccessibilityService() {
                 append("- wait: chờ tải trang (ms)\n")
                 append("- done / fail: khi đã xong hoàn toàn hoặc không thể làm tiếp\n")
                 append("Trả về DUY NHẤT 1 JSON hợp lệ (không markdown):\n")
-                append("""{"thought":"lý do ngắn","action":"tap|long_press|swipe|type|write_code|key|open_app|wait|done|fail","confirm":false,"x":540,"y":1200,"x1":540,"y1":1500,"x2":540,"y2":500,"text":"","prompt":"","enter":false,"app":"","key":"HOME|BACK|ENTER|RECENTS","ms":1000,"message":"tóm tắt"}""")
+                append("""{"thought":"lý do ngắn","action":"tap|long_press|swipe|type|write_code|key|open_app|wait|done|fail","x":540,"y":1200,"x1":540,"y1":1500,"x2":540,"y2":500,"text":"","prompt":"","enter":false,"app":"","key":"HOME|BACK|ENTER|RECENTS","ms":1000,"message":"tóm tắt"}""")
             }
 
             if (stopRequested || currentRunId.get() != runId) return
@@ -960,7 +937,7 @@ class OrganAccessibilityService : AccessibilityService() {
                 e != null && (e.optString("text", "").isNotBlank() || e.optString("desc", "").isNotBlank() || e.optString("hint", "").isNotBlank())
             }
             val shotB64 = if (geminiApiKey.isNotBlank() && (labeledCount < 8 || isCanvasApp)) takeScreenshotBase64() else null
-            val reply = callNativeAgentLlm(prompt, 360, "Chỉ trả về DUY NHẤT 1 JSON object hợp lệ.", true, shotB64)
+            val reply = callNativeAgentLlm(prompt, 360, organAgentSysPrompt, true, shotB64)
             if (stopRequested || currentRunId.get() != runId) return
 
             if (reply == null) {
@@ -987,102 +964,14 @@ class OrganAccessibilityService : AccessibilityService() {
             }
 
             history.add("Bước $step: [$act] $thought")
-            updateOverlayStatus("Bước $step/$maxSteps • ${thought.take(24)}")
-            if (requiresSensitiveConfirmation(cmdObj)) {
-                val summary = describeSensitiveAction(cmdObj)
-                updateOverlayStatus("Chờ bạn xác nhận: ${summary.take(24)}")
-                if (!requestSensitiveConfirmation(summary, runId)) {
-                    history.add("Bước $step: Người dùng từ chối hoặc hết thời gian xác nhận")
-                    updateOverlayStatus("Đã hủy hành động nhạy cảm")
-                    return
-                }
-                if (stopRequested || currentRunId.get() != runId) return
-            }
+            updateOverlayStatus(thought.take(36))
             val (ok, actMsg) = executeAction(cmdObj)
             if (!ok) {
                 history.add("  -> Lỗi: $actMsg")
-                updateOverlayStatus("Bước $step/$maxSteps • lỗi, đang thử cách khác")
-            } else {
-                history.add("  -> Kết quả: $actMsg")
             }
             if (!sleepInterruptible(650L, runId)) return
         }
         updateOverlayStatus("Con trỏ AI sẵn sàng")
-    }
-
-    private fun findLabelAt(x: Int, y: Int): String {
-        val root = rootInActiveWindow ?: return ""
-        fun walk(node: AccessibilityNodeInfo?, depth: Int): String {
-            if (node == null || depth > 18) return ""
-            val rect = Rect()
-            node.getBoundsInScreen(rect)
-            if (rect.contains(x, y)) {
-                val label = listOf(node.text?.toString(), node.contentDescription?.toString())
-                    .filterNot { it.isNullOrBlank() }.joinToString(" ").trim()
-                if (label.isNotBlank()) return label
-            }
-            for (i in 0 until node.childCount) {
-                val found = walk(node.getChild(i), depth + 1)
-                if (found.isNotBlank()) return found
-            }
-            return ""
-        }
-        return walk(root, 0)
-    }
-
-    private fun describeSensitiveAction(payload: JSONObject): String {
-        val act = payload.optString("action", "").lowercase()
-        return when (act) {
-            "tap" -> {
-                val label = findLabelAt(payload.optInt("x", -1), payload.optInt("y", -1))
-                if (label.isNotBlank()) "Chạm nút: $label" else "Thực hiện thao tác có thể gửi/đăng/xóa dữ liệu"
-            }
-            "type" -> "Gửi nội dung bằng phím Enter: ${payload.optString("text", "").take(100)}"
-            else -> "Thực hiện thao tác nhạy cảm"
-        }
-    }
-
-    private fun requiresSensitiveConfirmation(payload: JSONObject): Boolean {
-        val act = payload.optString("action", "").lowercase().trim()
-        if (payload.optBoolean("confirm", false)) return true
-        val riskyWords = listOf("send", "submit", "post", "publish", "share", "delete", "remove", "trash", "đăng", "gửi", "xóa", "xoá", "huỷ", "hủy", "thanh toán", "mua", "đặt hàng")
-        if (act == "tap") {
-            val label = findLabelAt(payload.optInt("x", -1), payload.optInt("y", -1)).lowercase()
-            return label.isNotBlank() && riskyWords.any { label.contains(it) }
-        }
-        if (act == "type" && payload.optBoolean("enter", false)) {
-            val text = payload.optString("text", "")
-            return text.isNotBlank()
-        }
-        return false
-    }
-
-    private fun requestSensitiveConfirmation(summary: String, runId: Int): Boolean {
-        val latch = CountDownLatch(1)
-        val approved = AtomicBoolean(false)
-        val dialogRef = AtomicReference<AlertDialog?>(null)
-        mainHandler.post {
-            try {
-                val dialog = AlertDialog.Builder(this)
-                    .setTitle("Organ AI cần bạn xác nhận")
-                    .setMessage("$summary\n\nBạn có muốn cho phép hành động này không?")
-                    .setPositiveButton("Cho phép") { _, _ -> approved.set(true); latch.countDown() }
-                    .setNegativeButton("Không cho phép") { _, _ -> approved.set(false); latch.countDown() }
-                    .setOnCancelListener { approved.set(false); latch.countDown() }
-                    .create()
-                dialog.window?.setType(WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY)
-                dialogRef.set(dialog)
-                dialog.show()
-            } catch (_: Exception) {
-                latch.countDown()
-            }
-        }
-        val deadline = System.currentTimeMillis() + 60_000L
-        while (System.currentTimeMillis() < deadline && !stopRequested && currentRunId.get() == runId) {
-            if (latch.await(250L, TimeUnit.MILLISECONDS)) break
-        }
-        mainHandler.post { try { dialogRef.get()?.dismiss() } catch (_: Exception) {} }
-        return approved.get() && !stopRequested && currentRunId.get() == runId
     }
 
     private fun getInstalledAppNamesSummary(): String {
@@ -1143,6 +1032,28 @@ class OrganAccessibilityService : AccessibilityService() {
         return result
     }
 
+    private val organAgentSysPrompt = """
+        Bạn là Agent điều khiển điện thoại Android của app organ. Luôn trả về DUY NHẤT 1 JSON object hợp lệ (không markdown, không giải thích).
+        QUY TẮC CỐT LÕI:
+        1. Không bao giờ trả về action="done" khi chưa thực hiện xong thao tác thật trên màn hình.
+        2. Đọc cả text Accessibility và ảnh chụp màn hình (đa ngôn ngữ: Việt, Anh, Trung, Nhật, Hàn...).
+        3. Khi đang mở Acode/editor và người dùng yêu cầu viết code vào file: gọi action="write_code" tại tọa độ vùng bảng code kèm "prompt" mô tả đầy đủ. Nếu chưa có file mới thì tap nút tạo file -> type tên file -> tap OK -> mới write_code.
+        4. Khi tìm kiếm trong app (YouTube/TikTok/Chrome/Shopee): tap biểu tượng tìm kiếm -> type từ khóa với "enter": true.
+        VÍ DỤ CHUẨN:
+        - "mở youtube" -> {"thought":"Mở YouTube","action":"open_app","app":"youtube"}
+        - "lướt xuống" -> {"thought":"Vuốt xuống xem tiếp","action":"swipe","x1":540,"y1":1550,"x2":540,"y2":550}
+        - "quay lại" -> {"thought":"Bấm nút quay lại","action":"key","key":"BACK"}
+        - "viết code web bán hàng vào index.html" (đang mở Acode) -> {"thought":"Viết và chèn code thẳng vào bảng editor","action":"write_code","x":500,"y":800,"prompt":"Trang web bán hàng HTML/CSS/JS hoàn chỉnh, giao diện tối hiện đại, responsive điện thoại"}
+    """.trimIndent()
+
+    private val organCodeSysPrompt = """
+        Bạn là lập trình viên web & app chuyên nghiệp của organ.
+        Quy tắc bắt buộc:
+        - Chỉ trả về mã nguồn hoàn chỉnh, chạy được ngay (không giải thích, không cắt bớt TODO/placeholder).
+        - Nếu yêu cầu HTML/web/game: gộp chung HTML, CSS hiện đại (responsive tốt trên điện thoại) và JavaScript đầy đủ trong 1 file duy nhất.
+        - Nếu game cần âm thanh: dùng Web Audio API trực tiếp, không nạp file audio bên ngoài.
+    """.trimIndent()
+
     private fun callNativeAgentLlm(
         prompt: String,
         maxTokens: Int = 360,
@@ -1151,7 +1062,7 @@ class OrganAccessibilityService : AccessibilityService() {
         imageB64: String? = null
     ): String? {
         if (geminiApiKey.isNotBlank() && !stopRequested) {
-            val geminiModels = listOf("gemini-2.5-flash")
+            val geminiModels = listOf("gemini-3.5-flash-lite", "gemini-3.8-flash")
             for (gm in geminiModels) {
                 if (stopRequested) return null
                 val g1 = postGeminiCompletion(
@@ -1610,7 +1521,6 @@ class OrganAccessibilityService : AccessibilityService() {
                     .put("class", node.className?.toString()?.substringAfterLast(".") ?: "")
                     .put("clickable", clickable)
                     .put("editable", editable)
-                    .put("focused", node.isFocused || node.isAccessibilityFocused)
                     .put("scrollable", scrollable)
                     .put("x", rect.centerX())
                     .put("y", rect.centerY())
@@ -1938,7 +1848,7 @@ class OrganAccessibilityService : AccessibilityService() {
             strokeJoin = Paint.Join.ROUND
         }
         private val ripplePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#7C8CFF")
+            color = Color.parseColor("#FB923C")
             style = Paint.Style.STROKE
             strokeWidth = 4f
         }

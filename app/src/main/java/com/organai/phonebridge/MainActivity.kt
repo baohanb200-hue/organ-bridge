@@ -3,7 +3,6 @@ package com.organai.phonebridge
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
-import android.content.ComponentName
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
@@ -201,64 +200,54 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun isAccessibilityServiceEnabled(): Boolean {
-        if (OrganAccessibilityService.instance != null) return true
-        return try {
-            val enabled = Settings.Secure.getString(contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES).orEmpty()
-            val expected = ComponentName(this, OrganAccessibilityService::class.java)
-            enabled.split(':').any { entry ->
-                entry.equals(expected.flattenToString(), ignoreCase = true) ||
-                    entry.equals(expected.flattenToShortString(), ignoreCase = true)
-            }
-        } catch (_: Exception) { false }
-    }
-
     private fun buildPermissionBanner(): LinearLayout {
         val density = resources.displayMetrics.density
         fun dp(v: Float) = (v * density).toInt()
+
         return LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(16f), dp(13f), dp(16f), dp(13f))
-            background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(Color.parseColor("#182A4A"), Color.parseColor("#211B3F"))).apply {
-                cornerRadius = dp(18f).toFloat()
-                setStroke(dp(1f), Color.parseColor("#4B6BCE"))
-            }
-            val header = LinearLayout(this@MainActivity).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-            val icon = TextView(this@MainActivity).apply {
-                text = "✦"; textSize = 20f; gravity = Gravity.CENTER; setTextColor(Color.WHITE)
-                background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.parseColor("#5141A8")) }
-            }
-            header.addView(icon, LinearLayout.LayoutParams(dp(38f), dp(38f)).apply { marginEnd = dp(11f) })
-            val titleColumn = LinearLayout(this@MainActivity).apply {
-                orientation = LinearLayout.VERTICAL
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12f), dp(8f), dp(10f), dp(8f))
+            setBackgroundColor(Color.parseColor("#2A1D12"))
+
+            val label = TextView(this@MainActivity).apply {
+                text = "Chưa bật quyền điều khiển điện thoại (Trợ năng)"
+                textSize = 12f
+                setTextColor(Color.parseColor("#FDE68A"))
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             }
-            val title = TextView(this@MainActivity).apply {
-                text = "Bật quyền điều khiển thiết bị"; textSize = 14f; setTextColor(Color.WHITE)
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-            }
-            val subtitle = TextView(this@MainActivity).apply {
-                text = "Cần quyền Trợ năng để Agent chạm, nhập và đọc màn hình."
-                textSize = 11.5f; setTextColor(Color.parseColor("#C4CBE4")); setPadding(0, dp(3f), 0, 0)
-            }
-            titleColumn.addView(title); titleColumn.addView(subtitle); header.addView(titleColumn); addView(header)
+
             val enableBtn = TextView(this@MainActivity).apply {
-                text = "MỞ CÀI ĐẶT TRỢ NĂNG  →"; textSize = 12f
-                setTypeface(typeface, android.graphics.Typeface.BOLD); gravity = Gravity.CENTER
-                setTextColor(Color.WHITE); setPadding(dp(14f), dp(11f), dp(14f), dp(11f))
-                background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                    intArrayOf(Color.parseColor("#536DFE"), Color.parseColor("#8B5CF6"))).apply { cornerRadius = dp(12f).toFloat() }
-                setOnClickListener { bannerDismissed = false; startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+                text = "Bật ngay"
+                textSize = 11.5f
+                setTextColor(Color.parseColor("#111318"))
+                setPadding(dp(10f), dp(5f), dp(10f), dp(5f))
+                background = GradientDrawable().apply {
+                    setColor(Color.parseColor("#F59E0B"))
+                    cornerRadius = dp(12f).toFloat()
+                }
+                setOnClickListener {
+                    startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                }
             }
-            addView(enableBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12f) })
-            val note = TextView(this@MainActivity).apply {
-                text = "Trong danh sách dịch vụ, chọn “Organ AI Phone Control” rồi bật công tắc. Sau đó quay lại Organ."
-                textSize = 10.5f; setTextColor(Color.parseColor("#AEB9D8")); setPadding(dp(2f), dp(8f), dp(2f), 0)
+
+            val closeBtn = TextView(this@MainActivity).apply {
+                text = "✕"
+                textSize = 13f
+                setTextColor(Color.parseColor("#A1A1AA"))
+                setPadding(dp(10f), dp(4f), dp(4f), dp(4f))
+                setOnClickListener {
+                    bannerDismissed = true
+                    visibility = View.GONE
+                }
             }
-            addView(note)
+
+            addView(label)
+            addView(enableBtn)
+            addView(closeBtn)
         }
     }
+
 
     private fun hideSystemNavBar() {
         try {
@@ -278,14 +267,8 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         hideSystemNavBar()
-        val activeNow = isAccessibilityServiceEnabled()
-        permBanner.visibility = if (!activeNow && !bannerDismissed) View.VISIBLE else View.GONE
-        permBanner.postDelayed({
-            if (!isFinishing) {
-                val activeLater = isAccessibilityServiceEnabled()
-                permBanner.visibility = if (!activeLater && !bannerDismissed) View.VISIBLE else View.GONE
-            }
-        }, 650L)
+        val active = OrganAccessibilityService.instance != null
+        permBanner.visibility = if (!active && !bannerDismissed) View.VISIBLE else View.GONE
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -307,7 +290,7 @@ class MainActivity : AppCompatActivity() {
         fun isNativeApp(): Boolean = true
 
         @JavascriptInterface
-        fun isAccessibilityEnabled(): Boolean = isAccessibilityServiceEnabled()
+        fun isAccessibilityEnabled(): Boolean = OrganAccessibilityService.instance != null
 
         @JavascriptInterface
         fun openAccessibilitySettings() {
