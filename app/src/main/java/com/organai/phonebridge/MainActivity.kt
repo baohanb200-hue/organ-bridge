@@ -95,7 +95,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         // Slim banner only shown when Accessibility Service isn't turned on yet
-        permBanner = buildPermissionBanner()
+        permBanner = buildPermissionBanner().apply { visibility = View.GONE }
         contentColumn.addView(
             permBanner,
             LinearLayout.LayoutParams(
@@ -290,7 +290,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         hideSystemNavBar()
         val active = OrganAccessibilityService.instance != null
-        permBanner.visibility = if (!active && !bannerDismissed) View.VISIBLE else View.GONE
+        permBanner.visibility = View.GONE
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
