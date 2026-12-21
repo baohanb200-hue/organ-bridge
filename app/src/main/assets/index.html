@@ -3738,9 +3738,7 @@
             <div class="model-modal-title">Đăng ký tài khoản</div>
             <button type="button" class="close-btn" onclick="closeAll()" style="padding:2px 6px;"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <div style="font-size:13px; color:var(--text-secondary); text-align:center; margin-bottom:10px;">
-            Mỗi tài khoản nhận 20 lượt nhắn miễn phí mỗi 24 giờ.
-        </div>
+        
         <div id="googleBtnRegister" class="google-signin-wrap"></div>
         <div class="auth-divider">hoặc tạo tài khoản mới</div>
         <input type="text" id="regUsernameInput" class="auth-input" placeholder="Tên tài khoản...">
@@ -6159,7 +6157,149 @@
                                 const contMessages = [
                                     ...messages,
                                     { role: "assistant", content: combinedAnswer },
-                                    { role: "user", content: "Viết TIẾP TỤC chính xác từ ký tự cuối cùng của đoạn sau cho đến khi đóng hết thẻ </style>, </body>, </html> và ``` hoàn chỉnh. Chỉ xuất phần mã còn thiếu, tuyệt đối KHÔNG giải thích và KHÔNG dùng <thought>:\n" + tailSnippet }
+                                    { role: "user", content: "Viết TIẾP TỤC chính xác từ ký tự cuối cùng của đoạn sau cho đến khi đóng hết thẻ </style>, <script id="organ-token-quota">
+(function () {
+  const MAX_TOKENS = 10000;
+  const RESET_MS = 24 * 60 * 60 * 1000;
+  const STORE_KEY = "organ_token_quota_v1";
+
+  function loadQuota() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+      if (!raw || typeof raw.remaining !== "number" || typeof raw.resetAt !== "number" || Date.now() >= raw.resetAt) {
+        const fresh = { remaining: MAX_TOKENS, resetAt: Date.now() + RESET_MS };
+        localStorage.setItem(STORE_KEY, JSON.stringify(fresh));
+        return fresh;
+      }
+      return raw;
+    } catch (_) {
+      return { remaining: MAX_TOKENS, resetAt: Date.now() + RESET_MS };
+    }
+  }
+
+  function saveQuota(q) {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(q)); } catch (_) {}
+  }
+
+  function fmt(n) {
+    return Math.max(0, Math.floor(n)).toLocaleString("en-US");
+  }
+
+  function estTokens(str) {
+    return Math.ceil((String(str || "").length) / 4);
+  }
+
+  function extractUserTextFromBody(bodyStr) {
+    try {
+      const obj = JSON.parse(bodyStr || "{}");
+      if (Array.isArray(obj.messages) && obj.messages.length) {
+        const last = obj.messages[obj.messages.length - 1];
+        if (typeof last.content === "string") return last.content;
+        if (Array.isArray(last.content)) return last.content.map(c => c.text || "").join(" ");
+      }
+      if (Array.isArray(obj.contents) && obj.contents.length) {
+        const last = obj.contents[obj.contents.length - 1];
+        if (Array.isArray(last.parts)) return last.parts.map(p => p.text || "").join(" ");
+      }
+    } catch (_) {}
+    return "";
+  }
+
+  function extractReplyText(jsonObj) {
+    try {
+      if (jsonObj.choices && jsonObj.choices[0] && jsonObj.choices[0].message) {
+        return jsonObj.choices[0].message.content || "";
+      }
+      if (jsonObj.candidates && jsonObj.candidates[0] && jsonObj.candidates[0].content) {
+        return (jsonObj.candidates[0].content.parts || []).map(p => p.text || "").join(" ");
+      }
+    } catch (_) {}
+    return "";
+  }
+
+  function applyDomFixes() {
+    const q = loadQuota();
+    const tokenLabel = fmt(q.remaining) + "/" + fmt(MAX_TOKENS) + " token";
+
+    // Xoa nut "Mẫu" canh nut "Web"
+    document.querySelectorAll("button").forEach(btn => {
+      const txt = (btn.innerText || btn.textContent || "").trim();
+      if (txt === "Mẫu") {
+        btn.style.setProperty("display", "none", "important");
+      }
+    });
+
+    // Xoa dong "Mỗi tài khoản nhận 20 lượt nhắn miễn phí mỗi 24 giờ."
+    // va an popup "Tạo tài khoản thành công"
+    document.querySelectorAll("div, p, span, h1, h2, h3").forEach(el => {
+      if (el.children.length > 0 && el.tagName !== "DIV") return;
+      const ownText = (el.textContent || "").trim();
+
+      if (ownText === "Mỗi tài khoản nhận 20 lượt nhắn miễn phí mỗi 24 giờ." ||
+          ownText === "Mỗi tài khoản nhận 20 lượt nhắn miễn phí mỗi 24 giờ") {
+        el.style.setProperty("display", "none", "important");
+      }
+
+      if (ownText === "Tạo tài khoản thành công") {
+        const modal = el.closest('[class*="modal"], [class*="dialog"], [class*="overlay"], [role="dialog"]') || el.parentElement;
+        if (modal) modal.style.setProperty("display", "none", "important");
+        else el.style.setProperty("display", "none", "important");
+      }
+
+      // Thay nhan "XX/20 tin" thanh "X/10,000 token"
+      if (/^\d+\s*\/\s*20\s*tin$/i.test(ownText) || /^\d[\d,]*\s*\/\s*10,000\s*token$/i.test(ownText)) {
+        if (ownText !== tokenLabel) el.textContent = tokenLabel;
+      }
+    });
+  }
+
+  // Chan/tru token tren moi request goi AI
+  const origFetch = window.fetch;
+  if (typeof origFetch === "function") {
+    window.fetch = async function (input, init) {
+      const url = typeof input === "string" ? input : (input && input.url) || "";
+      const isLlm = /openrouter\.ai|generativelanguage\.googleapis\.com|trycloudflare\.com|\/chat\/completions/i.test(url);
+      if (!isLlm) return origFetch.apply(this, arguments);
+
+      const q = loadQuota();
+      if (q.remaining <= 0) {
+        applyDomFixes();
+        const minsLeft = Math.max(1, Math.ceil((q.resetAt - Date.now()) / 60000));
+        const msg = "Bạn đã dùng hết 10,000 token. Token sẽ tự động reset sau " + minsLeft + " phút nữa (mỗi 24 giờ).";
+        return new Response(JSON.stringify({
+          error: { message: msg },
+          choices: [{ message: { role: "assistant", content: msg } }],
+          candidates: [{ content: { parts: [{ text: msg }] } }]
+        }), { status: 429, headers: { "Content-Type": "application/json" } });
+      }
+
+      const userText = extractUserTextFromBody(init && init.body);
+      const res = await origFetch.apply(this, arguments);
+      try {
+        const clone = res.clone();
+        const data = await clone.json();
+        const replyText = extractReplyText(data);
+        const spent = Math.max(15, estTokens(userText) + estTokens(replyText));
+        q.remaining = Math.max(0, q.remaining - spent);
+        saveQuota(q);
+        applyDomFixes();
+      } catch (_) {}
+      return res;
+    };
+  }
+
+  const obs = new MutationObserver(applyDomFixes);
+  const start = () => {
+    applyDomFixes();
+    if (document.body) obs.observe(document.body, { childList: true, subtree: true });
+    setInterval(applyDomFixes, 1000);
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+  else start();
+})();
+</script>
+
+</body>, </html> và ``` hoàn chỉnh. Chỉ xuất phần mã còn thiếu, tuyệt đối KHÔNG giải thích và KHÔNG dùng <thought>:\n" + tailSnippet }
                                 ];
                                 const contKey = curStalled && keysToTry.length > 1 ? keysToTry[(kIdx + 1 + contPass) % keysToTry.length] : apiKey;
                                 const contHeaders = c.type === "friendli"
