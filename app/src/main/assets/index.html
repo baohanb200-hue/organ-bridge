@@ -11609,6 +11609,18 @@
         el.style.setProperty("display", "none", "important");
       }
 
+      if (t === "Hạn mức sử dụng" || /^Còn lại\s+\d+\s*\/\s*20\s+lượt/i.test(t)) {
+        const row = el.closest("button, [class*='item'], [class*='row'], [class*='setting']") || el.parentElement;
+        if (row && row.parentElement) row.style.setProperty("display", "none", "important");
+        else el.style.setProperty("display", "none", "important");
+        if (el.textContent.trim() === "Hạn mức sử dụng" && el.parentElement && el.parentElement.parentElement) {
+          const p = el.parentElement.parentElement;
+          if ((p.innerText || "").includes("lượt hôm nay")) {
+            p.style.setProperty("display", "none", "important");
+          }
+        }
+      }
+
       if (t === "Tạo tài khoản thành công") {
         const modal = el.closest('[class*="modal"], [class*="dialog"], [class*="overlay"], [role="dialog"]') || el.parentElement;
         if (modal) modal.style.setProperty("display", "none", "important");
