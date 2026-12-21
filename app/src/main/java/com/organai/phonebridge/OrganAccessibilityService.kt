@@ -94,6 +94,11 @@ class OrganAccessibilityService : AccessibilityService() {
     @Volatile
     private var geminiApiKey: String = ""
 
+    // Dan link Cloudflare Tunnel tu Google Colab vao day (vd: "https://abc.trycloudflare.com")
+    // Neu de trong hoac Colab tat, organ tu dong dung Gemini 3.5 Flash-Lite / OpenRouter.
+    @Volatile
+    private var customColabEndpointUrl: String = "https://booking-minds-beans-zero.trycloudflare.com"
+
     private var windowManager: WindowManager? = null
     private var cursorView: CursorOverlayView? = null
     private var cursorParams: WindowManager.LayoutParams? = null
@@ -1047,11 +1052,13 @@ class OrganAccessibilityService : AccessibilityService() {
     """.trimIndent()
 
     private val organCodeSysPrompt = """
-        Bạn là lập trình viên web & app chuyên nghiệp của organ.
+        Bạn là lập trình viên frontend senior, chuyên web app mobile-first và trải nghiệm mua hàng của organ.
         Quy tắc bắt buộc:
-        - Chỉ trả về mã nguồn hoàn chỉnh, chạy được ngay (không giải thích, không cắt bớt TODO/placeholder).
-        - Nếu yêu cầu HTML/web/game: gộp chung HTML, CSS hiện đại (responsive tốt trên điện thoại) và JavaScript đầy đủ trong 1 file duy nhất.
-        - Nếu game cần âm thanh: dùng Web Audio API trực tiếp, không nạp file audio bên ngoài.
+        - Gom toàn bộ mã nguồn vào DUY NHẤT 1 file index.html (HTML, CSS, JS thuần; không tách file, không dùng framework hay build).
+        - Hiển thị tốt từ điện thoại 360px đến desktop, có viewport meta chuẩn, không tràn ngang, nút chạm >= 44px, có trạng thái rỗng.
+        - Nếu làm web bán hàng/shop: danh sách sản phẩm mẫu (>= 8 mục), tìm kiếm tức thì, lọc theo danh mục, sắp xếp giá, giỏ hàng (thêm/xóa/tăng/giảm, tổng tiền, lưu localStorage bọc try/catch), form thanh toán kiểm tra hợp lệ từng ô, thoát dữ liệu chống XSS.
+        - Nếu làm game: âm thanh dùng Web Audio API, có điểm số và nút chơi lại.
+        - Đầu ra: CHỈ trả về code hoàn chỉnh chạy ngay, không rút gọn, không placeholder/TODO.
     """.trimIndent()
 
     private fun callNativeAgentLlm(
@@ -1061,6 +1068,12 @@ class OrganAccessibilityService : AccessibilityService() {
         jsonMode: Boolean = false,
         imageB64: String? = null
     ): String? {
+        if (customColabEndpointUrl.isNotBlank() && !stopRequested && imageB64.isNullOrBlank()) {
+            val base = customColabEndpointUrl.trim().trimEnd('/')
+            val cUrl = if (base.endsWith("/chat/completions")) base else "$base/v1/chat/completions"
+            val colabReply = postChatCompletion(cUrl, "colab", "organ-colab", prompt, maxTokens, sysPrompt)
+            if (!colabReply.isNullOrBlank()) return colabReply
+        }
         if (geminiApiKey.isNotBlank() && !stopRequested) {
             val geminiModels = listOf("gemini-3.5-flash-lite", "gemini-3.8-flash")
             for (gm in geminiModels) {
