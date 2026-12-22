@@ -5746,7 +5746,7 @@
                     });
                 }
             } catch (err) {
-                const aborted = !isGenerating || err.name === "AbortError";
+                const aborted = !isGenerating;
                 stopLiveTypingAnimator(false);
                 isGenerating = false;
                 activeLoadingId = null;
@@ -6122,7 +6122,7 @@
                             reqPayload.frequency_penalty = 0.35;
                         }
 
-                        const attemptTimeoutMs = isCodeTask ? 15000 : (isQuickTask ? 7500 : 9500);
+                        const attemptTimeoutMs = isCodeTask ? 60000 : (isQuickTask ? 45000 : 45000);
                         const res = await fetchWithTimeout(endpoint, {
                             method: "POST",
                             headers,
@@ -6137,7 +6137,7 @@
                             }
                             break;
                         }
-                        const chunkTimeoutMs = isCodeTask ? 18000 : (isQuickTask ? 8500 : 10000);
+                        const chunkTimeoutMs = isCodeTask ? 60000 : (isQuickTask ? 45000 : 45000);
                         const parsed = await readOpenAICompatibleStream(res, onStreamUpdate, signal, chunkTimeoutMs);
                         if (parsed && parsed.answer) {
                             let combinedAnswer = parsed.answer;
@@ -6174,7 +6174,7 @@
                                         headers: contHeaders,
                                         body: JSON.stringify({ ...reqPayload, model: contModel, messages: contMessages }),
                                         signal
-                                    }, 11000);
+                                    }, 45000);
                                     if (!contRes.ok) break;
                                     const contParsed = await readOpenAICompatibleStream(contRes, (contState) => {
                                         if (typeof onStreamUpdate === "function" && contState) {
