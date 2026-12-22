@@ -11686,29 +11686,37 @@
 })();
 </script>
 
+
 <script id="organ-native-google-signin">
 (function () {
   window.onOrganGoogleSignIn = function (user) {
     try {
       const displayName = (user && (user.name || user.email)) || "Google User";
       const email = (user && user.email) || "";
-      localStorage.setItem("organ_google_user", JSON.stringify({ name: displayName, email: email, photo: (user && user.photo) || "" }));
-      // Thu dang nhap truc tiep vao he thong tai khoan co san cua app
-      if (typeof currentUser !== "undefined") {
-        currentUser = { username: displayName, email: email, provider: "google", name: displayName, avatar: (user && user.photo) || "" };
+      let accounts = {};
+      try { accounts = JSON.parse(localStorage.getItem("organ_accounts_map") || "{}"); } catch (_) {}
+      accounts[email || displayName] = {
+        username: displayName,
+        email: email,
+        provider: "google",
+        avatar: (user && user.photo) || "",
+        pass: ""
+      };
+      localStorage.setItem("organ_accounts_map", JSON.stringify(accounts));
+      localStorage.setItem("organ_loggedUser", displayName);
+      if (typeof updateUserFooter === "function") updateUserFooter(displayName);
+      if (typeof loadConversationsFromLocalStorage === "function") loadConversationsFromLocalStorage();
+      if (typeof conversations !== "undefined" && !conversations.length && typeof newChat === "function") {
+        newChat();
+      } else {
+        if (typeof renderChat === "function") renderChat(true);
+        if (typeof renderHistory === "function") renderHistory();
       }
-      if (typeof saveCurrentUser === "function") saveCurrentUser();
-      if (typeof updateAuthUI === "function") updateAuthUI();
-      if (typeof closeAuthModal === "function") closeAuthModal();
-      // Du phong: dong moi modal dang nhap
-      document.querySelectorAll('[id*="authModal"], [id*="AuthModal"], [id*="loginModal"]').forEach(m => {
-        m.classList.remove("open", "active", "show");
-        m.style.display = "none";
-      });
-      // Fallback cap nhat trang thai UI
-      if (typeof renderAuthHeader === "function") renderAuthHeader();
+      if (typeof updateQuotaUI === "function") updateQuotaUI();
+      if (typeof closeAll === "function") closeAll();
     } catch (e) {
-      alert("Đăng nhập thành công: " + ((user && user.email) || ""));
+      if (typeof closeAll === "function") closeAll();
+      alert("Lỗi hoàn tất đăng nhập Google: " + e.message);
     }
   };
 
@@ -11716,7 +11724,7 @@
     if (msg && !/12501/.test(msg)) alert(msg);
   };
 
-  // Bat su kien bam nut "Tiếp tục với Google" va chuyen sang Native Android
+  // Khi bam "Tiếp tục với Google", goi Native Android
   document.addEventListener("click", function (e) {
     const btn = e.target && e.target.closest && e.target.closest("button");
     if (!btn) return;
