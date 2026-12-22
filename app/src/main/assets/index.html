@@ -10343,7 +10343,7 @@
 
             try {
                 const plannerCtrl = new AbortController();
-                const timeoutId = setTimeout(() => plannerCtrl.abort(), 7000);
+                const timeoutId = setTimeout(() => plannerCtrl.abort(), 30000);
                 const raw = await callAgentJsonModel(plannerPrompt, plannerCtrl.signal);
                 clearTimeout(timeoutId);
                 const cleaned = String(raw || "").replace(/```json\s*|```/gi, "").trim();
@@ -10870,7 +10870,7 @@
                         const gCtrl = new AbortController();
                         const onGAbort = () => gCtrl.abort();
                         if (signal) signal.addEventListener("abort", onGAbort, { once: true });
-                        const gt = setTimeout(() => gCtrl.abort(), 10000);
+                        const gt = setTimeout(() => gCtrl.abort(), 60000);
                         try {
                             const gRes = await fetch(gUrl, {
                                 method: "POST",
@@ -10919,7 +10919,7 @@
                     const reqCtrl = new AbortController();
                     const onAbort = () => reqCtrl.abort();
                     if (signal) signal.addEventListener("abort", onAbort, { once: true });
-                    const tId = setTimeout(() => reqCtrl.abort(), 10000);
+                    const tId = setTimeout(() => reqCtrl.abort(), 60000);
                     try {
                         const endpoint = c.type === "friendli"
                             ? "https://api.friendli.ai/v1/chat/completions"
