@@ -41,6 +41,25 @@ class MainActivity : AppCompatActivity() {
     private var fileUploadCallback: ValueCallback<Array<Uri>>? = null
     private var bannerDismissed = false
 
+    
+    private fun getAppSha1(): String {
+        return try {
+            val sigBytes = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                val info = packageManager.getPackageInfo(packageName, PackageManager.GET_SIGNING_CERTIFICATES)
+                info.signingInfo?.apkContentsSigners?.firstOrNull()?.toByteArray()
+            } else {
+                @Suppress("DEPRECATION")
+                val info = packageManager.getPackageInfo(packageName, PackageManager.GET_SIGNATURES)
+                @Suppress("DEPRECATION")
+                info.signatures?.firstOrNull()?.toByteArray()
+            } ?: return "unknown"
+            val md = java.security.MessageDigest.getInstance("SHA-1")
+            md.digest(sigBytes).joinToString(":") { "%02X".format(it) }
+        } catch (e: Exception) {
+            "err:${e.message}"
+        }
+    }
+
     private val googleSignInLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
@@ -56,7 +75,8 @@ class MainActivity : AppCompatActivity() {
                 webView.evaluateJavascript("window.onOrganGoogleSignIn && window.onOrganGoogleSignIn($payload);", null)
             }
         } catch (e: ApiException) {
-            val errMsg = JSONObject.quote("Mã lỗi Google Sign-In: ${e.statusCode}")
+            val extra = if (e.statusCode == 10) "\nPackage: $packageName\nSHA-1: ${getAppSha1()}" else ""
+            val errMsg = JSONObject.quote("Mã lỗi Google Sign-In: ${e.statusCode}$extra")
             webView.post {
                 webView.evaluateJavascript("window.onOrganGoogleSignInError && window.onOrganGoogleSignInError($errMsg);", null)
             }
