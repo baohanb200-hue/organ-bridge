@@ -24,7 +24,14 @@ SYSTEM_PROMPT = (
     "Trả lời rõ ràng, ngắn gọn, tự nhiên và hữu ích."
 )
 
-GEMINI_MODEL_DEFAULT = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
+FALLBACK_MODELS = [
+    m.strip()
+    for m in os.environ.get(
+        "GEMINI_MODELS",
+        "gemini-3.5-flash-lite,gemini-3.8-flash,gemini-2.5-flash",
+    ).split(",")
+    if m.strip()
+]
 
 
 class ChatMessage(BaseModel):
@@ -68,10 +75,15 @@ def build_prompt_and_config(req: ChatRequest):
         temperature=req.temperature if req.temperature is not None else 0.7,
         thinking_config=types.ThinkingConfig(thinking_budget=0),
     )
-    target_model = (
-        req.model if (req.model and req.model.startswith("gemini-")) else GEMINI_MODEL_DEFAULT
-    )
-    return prompt, config, target_model
+
+    candidates = []
+    if req.model and req.model.startswith("gemini-"):
+        candidates.append(req.model)
+    for m in FALLBACK_MODELS:
+        if m not in candidates:
+            candidates.append(m)
+
+    return prompt, config, candidates
 
 
 @app.get("/")
@@ -80,7 +92,7 @@ def root():
         "status": "ok",
         "service": "organ-bridge",
         "streaming": True,
-        "model": GEMINI_MODEL_DEFAULT,
+        "models": FALLBACK_MODELS,
         "gemini_ready": bool(os.environ.get("GEMINI_API_KEY", "").strip()),
     }
 
@@ -93,63 +105,72 @@ def ping():
 @app.post("/v1/chat/completions")
 def chat_completions(req: ChatRequest):
     client = get_gemini_client()
-    prompt, config, target_model = build_prompt_and_config(req)
+    prompt, config, candidates = build_prompt_and_config(req)
     req_id = f"chatcmpl-{int(time.time() * 1000)}"
     created = int(time.time())
 
     if req.stream:
         def event_stream():
-            # Chunk mở đầu với role=assistant
-            first_chunk = {
+            last_err = None
+            for model_name in candidates:
+                sent_any = False
+                try:
+                    stream = client.models.generate_content_stream(
+                        model=model_name,
+                        contents=prompt,
+                        config=config,
+                    )
+                    first_chunk = {
+                        "id": req_id,
+                        "object": "chat.completion.chunk",
+                        "created": created,
+                        "model": model_name,
+                        "choices": [{"index": 0, "delta": {"role": "assistant"}, "finish_reason": None}],
+                    }
+                    yield f"data: {json.dumps(first_chunk, ensure_ascii=False)}\n\n"
+                    for chunk in stream:
+                        text = getattr(chunk, "text", None)
+                        if text:
+                            sent_any = True
+                            payload = {
+                                "id": req_id,
+                                "object": "chat.completion.chunk",
+                                "created": created,
+                                "model": model_name,
+                                "choices": [{"index": 0, "delta": {"content": text}, "finish_reason": None}],
+                            }
+                            yield f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
+
+                    done_chunk = {
+                        "id": req_id,
+                        "object": "chat.completion.chunk",
+                        "created": created,
+                        "model": model_name,
+                        "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}],
+                    }
+                    yield f"data: {json.dumps(done_chunk, ensure_ascii=False)}\n\n"
+                    yield "data: [DONE]\n\n"
+                    return
+                except Exception as e:
+                    last_err = e
+                    if sent_any:
+                        break
+                    continue
+
+            err_chunk = {
                 "id": req_id,
                 "object": "chat.completion.chunk",
                 "created": created,
-                "model": target_model,
-                "choices": [{"index": 0, "delta": {"role": "assistant"}, "finish_reason": None}],
+                "model": candidates[0],
+                "choices": [
+                    {
+                        "index": 0,
+                        "delta": {"content": f"\n[Lỗi stream Gemini: {last_err}]"},
+                        "finish_reason": "stop",
+                    }
+                ],
             }
-            yield f"data: {json.dumps(first_chunk, ensure_ascii=False)}\n\n"
-
-            try:
-                for chunk in client.models.generate_content_stream(
-                    model=target_model,
-                    contents=prompt,
-                    config=config,
-                ):
-                    text = getattr(chunk, "text", None)
-                    if text:
-                        payload = {
-                            "id": req_id,
-                            "object": "chat.completion.chunk",
-                            "created": created,
-                            "model": target_model,
-                            "choices": [{"index": 0, "delta": {"content": text}, "finish_reason": None}],
-                        }
-                        yield f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
-
-                done_chunk = {
-                    "id": req_id,
-                    "object": "chat.completion.chunk",
-                    "created": created,
-                    "model": target_model,
-                    "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}],
-                }
-                yield f"data: {json.dumps(done_chunk, ensure_ascii=False)}\n\n"
-            except Exception as e:
-                err_chunk = {
-                    "id": req_id,
-                    "object": "chat.completion.chunk",
-                    "created": created,
-                    "model": target_model,
-                    "choices": [
-                        {
-                            "index": 0,
-                            "delta": {"content": f"\n[Lỗi stream Gemini: {e}]"},
-                            "finish_reason": "stop",
-                        }
-                    ],
-                }
-                yield f"data: {json.dumps(err_chunk, ensure_ascii=False)}\n\n"
-
+            yield f"data: {json.dumps(err_chunk, ensure_ascii=False)}\n\n"
             yield "data: [DONE]\n\n"
 
         return StreamingResponse(
@@ -162,27 +183,29 @@ def chat_completions(req: ChatRequest):
             },
         )
 
-    # Chế độ không streaming
-    try:
-        resp = client.models.generate_content(
-            model=target_model,
-            contents=prompt,
-            config=config,
-        )
-        reply = resp.text or ""
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Lỗi gọi Gemini: {e}")
-
-    return {
-        "id": req_id,
-        "object": "chat.completion",
-        "created": created,
-        "model": target_model,
-        "choices": [
-            {
-                "index": 0,
-                "message": {"role": "assistant", "content": reply},
-                "finish_reason": "stop",
+    last_err = None
+    for model_name in candidates:
+        try:
+            resp = client.models.generate_content(
+                model=model_name,
+                contents=prompt,
+                config=config,
+            )
+            return {
+                "id": req_id,
+                "object": "chat.completion",
+                "created": created,
+                "model": model_name,
+                "choices": [
+                    {
+                        "index": 0,
+                        "message": {"role": "assistant", "content": resp.text or ""},
+                        "finish_reason": "stop",
+                    }
+                ],
             }
-        ],
-    }
+        except Exception as e:
+            last_err = e
+            continue
+
+    raise HTTPException(status_code=500, detail=f"Lỗi gọi Gemini: {last_err}")
