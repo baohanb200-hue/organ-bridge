@@ -3373,6 +3373,7 @@
         }
 
     </style>
+<style id="hide-quota-row">.settings-row[onclick*="panelQuota"],#panelQuota{display:none!important;}</style>
 </head>
 <body>
 
@@ -4363,7 +4364,7 @@
             updateWebToggleUI();
         }
 
-        async function fetchWithTimeout(url, options = {}, timeoutMs = 6500) {
+        async function fetchWithTimeout(url, options = {}, timeoutMs = 45000) {
             const ctrl = new AbortController();
             const timer = setTimeout(() => ctrl.abort(), timeoutMs);
             if (options.signal) {
