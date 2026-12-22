@@ -97,7 +97,7 @@ class OrganAccessibilityService : AccessibilityService() {
     // Dan link Cloudflare Tunnel tu Google Colab vao day (vd: "https://abc.trycloudflare.com")
     // Neu de trong hoac Colab tat, organ tu dong dung Gemini 3.5 Flash-Lite / OpenRouter.
     @Volatile
-    private var customColabEndpointUrl: String = "https://booking-minds-beans-zero.trycloudflare.com"
+    private var customColabEndpointUrl: String = "https://organ-bridge.onrender.com"
 
     private var windowManager: WindowManager? = null
     private var cursorView: CursorOverlayView? = null
