@@ -11621,6 +11621,20 @@
         }
       }
 
+      if (t === "Quản lý tài khoản") {
+        let row = el.parentElement;
+        while (row && row.parentElement && row.parentElement.children.length < 2) {
+          row = row.parentElement;
+        }
+        if (row && row.nextElementSibling) {
+          const nxt = row.nextElementSibling;
+          const nt = (nxt.textContent || "").trim();
+          if (nt === "" || nt.includes("Hạn mức") || nt.includes("lượt hôm nay")) {
+            nxt.style.setProperty("display", "none", "important");
+          }
+        }
+      }
+
       if (t === "Tạo tài khoản thành công") {
         const modal = el.closest('[class*="modal"], [class*="dialog"], [class*="overlay"], [role="dialog"]') || el.parentElement;
         if (modal) modal.style.setProperty("display", "none", "important");
