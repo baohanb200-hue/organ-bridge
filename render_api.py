@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import time
 from typing import List, Optional
 
@@ -19,9 +20,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-SYSTEM_PROMPT = (
+BASE_SYSTEM_PROMPT = (
     "Bạn là organ, trợ lý AI tiếng Việt chạy trong ứng dụng organ. "
-    "Trả lời rõ ràng, ngắn gọn, tự nhiên và hữu ích."
+    "Trả lời rõ ràng, ngắn gọn, tự nhiên và hữu ích. "
+    "Ưu tiên sử dụng kiến thức kỹ năng (Claude skills) được cung cấp bên dưới khi phù hợp."
 )
 
 FALLBACK_MODELS = [
@@ -32,6 +34,74 @@ FALLBACK_MODELS = [
     ).split(",")
     if m.strip()
 ]
+
+SKILLS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "awesome_claude_skills_train.jsonl")
+
+
+def load_claude_skills(path: str):
+    items = []
+    if not os.path.exists(path):
+        return items
+    with open(path, "r", encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                obj = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+
+            q, a = "", ""
+            if "contents" in obj and isinstance(obj["contents"], list):
+                for c in obj["contents"]:
+                    text = "".join(
+                        p.get("text", "") for p in c.get("parts", []) if isinstance(p, dict)
+                    ).strip()
+                    if not text:
+                        continue
+                    if c.get("role") == "model":
+                        a = f"{a}\n{text}".strip() if a else text
+                    else:
+                        q = f"{q}\n{text}".strip() if q else text
+            elif "messages" in obj and isinstance(obj["messages"], list):
+                for m in obj["messages"]:
+                    role = m.get("role", "user")
+                    text = str(m.get("content", "")).strip()
+                    if not text:
+                        continue
+                    if role == "assistant":
+                        a = f"{a}\n{text}".strip() if a else text
+                    elif role == "user":
+                        q = f"{q}\n{text}".strip() if q else text
+            elif "instruction" in obj or "prompt" in obj:
+                q = str(obj.get("instruction") or obj.get("prompt") or "").strip()
+                a = str(obj.get("output") or obj.get("response") or obj.get("completion") or "").strip()
+
+            if q and a:
+                items.append({"q": q, "a": a, "blob": f"{q}\n{a}".lower()})
+    return items
+
+
+CLAUDE_SKILLS = load_claude_skills(SKILLS_FILE)
+
+
+def retrieve_skill_context(query: str, max_items: int = 5) -> str:
+    if not CLAUDE_SKILLS:
+        return ""
+    words = [w for w in re.findall(r"\w+", query.lower()) if len(w) >= 2]
+    scored = []
+    for item in CLAUDE_SKILLS:
+        score = sum(1 for w in words if w in item["blob"])
+        if score > 0:
+            scored.append((score, item))
+    scored.sort(key=lambda x: x[0], reverse=True)
+    selected = [x[1] for x in scored[:max_items]] if scored else CLAUDE_SKILLS[:3]
+
+    parts = [f"Tổng số kỹ năng đã nạp trong bộ nhớ: {len(CLAUDE_SKILLS)}."]
+    for i, it in enumerate(selected, 1):
+        parts.append(f"[Skill {i}]\nHỏi: {it['q']}\nTrả lời chuẩn: {it['a']}")
+    return "\n\n".join(parts)
 
 
 class ChatMessage(BaseModel):
@@ -58,8 +128,9 @@ def get_gemini_client() -> genai.Client:
 
 
 def build_prompt_and_config(req: ChatRequest):
-    system_parts = [SYSTEM_PROMPT]
+    system_parts = [BASE_SYSTEM_PROMPT]
     lines = []
+    last_user_text = ""
     for m in req.messages:
         if m.role == "system":
             system_parts.append(m.content)
@@ -67,6 +138,11 @@ def build_prompt_and_config(req: ChatRequest):
             lines.append(f"Assistant: {m.content}")
         else:
             lines.append(f"User: {m.content}")
+            last_user_text = m.content
+
+    skill_ctx = retrieve_skill_context(last_user_text)
+    if skill_ctx:
+        system_parts.append("Kiến thức kỹ năng Claude đã huấn luyện:\n" + skill_ctx)
 
     prompt = "\n".join(lines) if lines else "Xin chào"
     config = types.GenerateContentConfig(
@@ -92,6 +168,7 @@ def root():
         "status": "ok",
         "service": "organ-bridge",
         "streaming": True,
+        "skills_loaded": len(CLAUDE_SKILLS),
         "models": FALLBACK_MODELS,
         "gemini_ready": bool(os.environ.get("GEMINI_API_KEY", "").strip()),
     }
@@ -99,7 +176,7 @@ def root():
 
 @app.get("/ping")
 def ping():
-    return {"pong": True, "ts": int(time.time())}
+    return {"pong": True, "ts": int(time.time()), "skills_loaded": len(CLAUDE_SKILLS)}
 
 
 @app.post("/v1/chat/completions")
