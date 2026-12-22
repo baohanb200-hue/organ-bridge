@@ -29,6 +29,10 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import com.google.android.gms.auth.api.signin.GoogleSignIn
+import com.google.android.gms.auth.api.signin.GoogleSignInOptions
+import com.google.android.gms.common.api.ApiException
+import org.json.JSONObject
 
 class MainActivity : AppCompatActivity() {
 
@@ -36,6 +40,33 @@ class MainActivity : AppCompatActivity() {
     private lateinit var permBanner: LinearLayout
     private var fileUploadCallback: ValueCallback<Array<Uri>>? = null
     private var bannerDismissed = false
+
+    private val googleSignInLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        try {
+            val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
+            val acct = task.getResult(ApiException::class.java)
+            val payload = JSONObject().apply {
+                put("name", acct.displayName ?: acct.email?.substringBefore("@") ?: "Google User")
+                put("email", acct.email ?: "")
+                put("photo", acct.photoUrl?.toString() ?: "")
+            }.toString()
+            webView.post {
+                webView.evaluateJavascript("window.onOrganGoogleSignIn && window.onOrganGoogleSignIn($payload);", null)
+            }
+        } catch (e: ApiException) {
+            val errMsg = JSONObject.quote("Mã lỗi Google Sign-In: ${e.statusCode}")
+            webView.post {
+                webView.evaluateJavascript("window.onOrganGoogleSignInError && window.onOrganGoogleSignInError($errMsg);", null)
+            }
+        } catch (e: Exception) {
+            val errMsg = JSONObject.quote(e.message ?: "Đã huỷ đăng nhập Google")
+            webView.post {
+                webView.evaluateJavascript("window.onOrganGoogleSignInError && window.onOrganGoogleSignInError($errMsg);", null)
+            }
+        }
+    }
     private var pendingPermissionRequest: PermissionRequest? = null
 
     private val fileChooserLauncher = registerForActivityResult(
@@ -310,6 +341,29 @@ class MainActivity : AppCompatActivity() {
     inner class OrganBridgeJs {
         @JavascriptInterface
         fun isNativeApp(): Boolean = true
+
+        @JavascriptInterface
+        fun signInWithGoogle() {
+            runOnUiThread {
+                val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+                    .requestEmail()
+                    .build()
+                val client = GoogleSignIn.getClient(this@MainActivity, gso)
+                client.signOut().addOnCompleteListener {
+                    googleSignInLauncher.launch(client.signInIntent)
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun signOutGoogle() {
+            runOnUiThread {
+                val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
+                    .requestEmail()
+                    .build()
+                GoogleSignIn.getClient(this@MainActivity, gso).signOut()
+            }
+        }
 
         @JavascriptInterface
         fun isAccessibilityEnabled(): Boolean = OrganAccessibilityService.instance != null

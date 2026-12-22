@@ -17,6 +17,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
+      - name: Restore fixed debug keystore
+        env:
+          ORGAN_KEYSTORE_B64: ${{ secrets.ORGAN_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$ORGAN_KEYSTORE_B64" ]; then
+            mkdir -p ~/.android
+            echo "$ORGAN_KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
+            echo "Fixed debug keystore restored"
+          fi
       - name: Build Debug APK
         run: gradle assembleDebug --no-daemon
       - name: Upload APK

@@ -11686,5 +11686,49 @@
 })();
 </script>
 
+<script id="organ-native-google-signin">
+(function () {
+  window.onOrganGoogleSignIn = function (user) {
+    try {
+      const displayName = (user && (user.name || user.email)) || "Google User";
+      const email = (user && user.email) || "";
+      localStorage.setItem("organ_google_user", JSON.stringify({ name: displayName, email: email, photo: (user && user.photo) || "" }));
+      // Thu dang nhap truc tiep vao he thong tai khoan co san cua app
+      if (typeof currentUser !== "undefined") {
+        currentUser = { username: displayName, email: email, provider: "google", name: displayName, avatar: (user && user.photo) || "" };
+      }
+      if (typeof saveCurrentUser === "function") saveCurrentUser();
+      if (typeof updateAuthUI === "function") updateAuthUI();
+      if (typeof closeAuthModal === "function") closeAuthModal();
+      // Du phong: dong moi modal dang nhap
+      document.querySelectorAll('[id*="authModal"], [id*="AuthModal"], [id*="loginModal"]').forEach(m => {
+        m.classList.remove("open", "active", "show");
+        m.style.display = "none";
+      });
+      // Fallback cap nhat trang thai UI
+      if (typeof renderAuthHeader === "function") renderAuthHeader();
+    } catch (e) {
+      alert("Đăng nhập thành công: " + ((user && user.email) || ""));
+    }
+  };
+
+  window.onOrganGoogleSignInError = function (msg) {
+    if (msg && !/12501/.test(msg)) alert(msg);
+  };
+
+  // Bat su kien bam nut "Tiếp tục với Google" va chuyen sang Native Android
+  document.addEventListener("click", function (e) {
+    const btn = e.target && e.target.closest && e.target.closest("button");
+    if (!btn) return;
+    const txt = (btn.innerText || btn.textContent || "").trim();
+    if (/Tiếp tục với Google/i.test(txt) && window.OrganAndroid && typeof window.OrganAndroid.signInWithGoogle === "function") {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      window.OrganAndroid.signInWithGoogle();
+    }
+  }, true);
+})();
+</script>
+
 </body>
 </html>
