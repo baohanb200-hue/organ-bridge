@@ -30,7 +30,7 @@ FALLBACK_MODELS = [
     m.strip()
     for m in os.environ.get(
         "GEMINI_MODELS",
-        "gemini-2.5-flash,gemini-3.5-flash-lite,gemini-3.8-flash",
+        "gemini-3.6-flash,gemini-3.1-flash-lite,gemini-3.8-flash,gemini-3.5-flash-lite,gemma-4-31b-it,gemini-4-hydrogen",
     ).split(",")
     if m.strip()
 ]
@@ -124,7 +124,7 @@ def get_gemini_client() -> genai.Client:
             status_code=500,
             detail="Chưa cấu hình GEMINI_API_KEY trong Render Environment.",
         )
-    return genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=60000))
+    return genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=20000))
 
 
 def build_prompt_and_config(req: ChatRequest):
@@ -192,10 +192,15 @@ def chat_completions(req: ChatRequest):
             for model_name in candidates:
                 sent_any = False
                 try:
+                    cfg = config if model_name.startswith("gemini-") else types.GenerateContentConfig(
+                        system_instruction=config.system_instruction,
+                        max_output_tokens=config.max_output_tokens,
+                        temperature=config.temperature,
+                    )
                     stream = client.models.generate_content_stream(
                         model=model_name,
                         contents=prompt,
-                        config=config,
+                        config=cfg,
                     )
                     first_chunk = {
                         "id": req_id,
@@ -263,10 +268,15 @@ def chat_completions(req: ChatRequest):
     last_err = None
     for model_name in candidates:
         try:
+            cfg = config if model_name.startswith("gemini-") else types.GenerateContentConfig(
+                system_instruction=config.system_instruction,
+                max_output_tokens=config.max_output_tokens,
+                temperature=config.temperature,
+            )
             resp = client.models.generate_content(
                 model=model_name,
                 contents=prompt,
-                config=config,
+                config=cfg,
             )
             return {
                 "id": req_id,
