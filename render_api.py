@@ -214,14 +214,17 @@ def chat_completions(req: ChatRequest):
                         text = getattr(chunk, "text", None)
                         if text:
                             sent_any = True
-                            payload = {
-                                "id": req_id,
-                                "object": "chat.completion.chunk",
-                                "created": created,
-                                "model": model_name,
-                                "choices": [{"index": 0, "delta": {"content": text}, "finish_reason": None}],
-                            }
-                            yield f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
+                            # Tách từng từ để gõ mượt y hệt DeepSeek (~22ms/từ)
+                            for word in re.findall(r"\S+\s*|\n+", text):
+                                payload = {
+                                    "id": req_id,
+                                    "object": "chat.completion.chunk",
+                                    "created": created,
+                                    "model": model_name,
+                                    "choices": [{"index": 0, "delta": {"content": word}, "finish_reason": None}],
+                                }
+                                yield f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
+                                time.sleep(0.022)
 
                     done_chunk = {
                         "id": req_id,
