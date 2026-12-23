@@ -6098,8 +6098,8 @@
                     const apiKey = keysToTry[kIdx];
                     try {
                         const endpoint = c.type === "friendli"
-                            ? "https://api.friendli.ai/v1/chat/completions"
-                            : "https://openrouter.ai/api/v1/chat/completions";
+                            ? "https://organ-bridge.onrender.com/v1/chat/completions"
+                            : "https://organ-bridge.onrender.com/v1/chat/completions";
                         const headers = c.type === "friendli"
                             ? { "Content-Type": "application/json", Authorization: "Bearer " + apiKey }
                             : {
@@ -10922,8 +10922,8 @@
                     const tId = setTimeout(() => reqCtrl.abort(new DOMException('Quá thời gian chờ máy chủ AI (180s)', 'TimeoutError')), 180000);
                     try {
                         const endpoint = c.type === "friendli"
-                            ? "https://api.friendli.ai/v1/chat/completions"
-                            : "https://openrouter.ai/api/v1/chat/completions";
+                            ? "https://organ-bridge.onrender.com/v1/chat/completions"
+                            : "https://organ-bridge.onrender.com/v1/chat/completions";
                         const headers = c.type === "friendli"
                             ? { "Content-Type": "application/json", Authorization: "Bearer " + apiKey }
                             : { "Content-Type": "application/json", Authorization: "Bearer " + apiKey, "HTTP-Referer": location.href, "X-Title": "organ AI" };
