@@ -11739,35 +11739,75 @@
 </script>
 
 
+
+
+
 <style id="organ-deepseek-style">
-/* 1. Bố cục tin nhắn AI thoáng kiểu DeepSeek */
+:root {
+  --ds-bg: #0b0c0e;
+  --ds-surface: #1c1e22;
+  --ds-user-bubble: #23252a;
+  --ds-text: #eceef2;
+  --ds-text-dim: #8c929c;
+  --ds-accent: #4d6bfe;
+  --ds-border: rgba(255, 255, 255, 0.08);
+}
+
+/* 1. Nền OLED tối sâu kiểu DeepSeek */
+html, body {
+  background: var(--ds-bg) !important;
+  color: var(--ds-text) !important;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 2. Bóng tin nhắn người dùng bên phải */
+.msg-user, .user-msg, .message.user, [data-role="user"] {
+  background: var(--ds-user-bubble) !important;
+  color: var(--ds-text) !important;
+  border: none !important;
+  border-radius: 18px !important;
+  padding: 10px 15px !important;
+  font-size: 15px !important;
+  line-height: 1.5 !important;
+  max-width: 82% !important;
+  box-shadow: none !important;
+}
+
+/* 3. Tin nhắn AI tràn viền không đóng khung */
 .msg-ai, .ai-msg, .assistant-msg, .message.assistant, .message.ai, [data-role="assistant"] {
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
-  padding: 6px 2px !important;
+  color: var(--ds-text) !important;
+  padding: 6px 2px 10px 2px !important;
   max-width: 100% !important;
-  line-height: 1.68 !important;
+  width: 100% !important;
   font-size: 15.5px !important;
-  letter-spacing: 0.01em;
+  line-height: 1.7 !important;
+  letter-spacing: 0.005em;
 }
 .msg-ai p, .ai-msg p, .assistant-msg p, .message.assistant p, .message.ai p {
-  margin: 0 0 12px 0 !important;
+  margin: 0 0 14px 0 !important;
+}
+.msg-ai p:last-child, .ai-msg p:last-child, .assistant-msg p:last-child {
+  margin-bottom: 6px !important;
+}
+.msg-ai strong, .ai-msg strong, .assistant-msg strong, .message.assistant strong, .message.ai strong,
+.msg-ai h1, .msg-ai h2, .msg-ai h3, .assistant-msg h1, .assistant-msg h2, .assistant-msg h3 {
+  color: #ffffff !important;
+  font-weight: 650 !important;
 }
 .msg-ai hr, .ai-msg hr, .assistant-msg hr, .message.assistant hr, .message.ai hr {
   border: none !important;
-  border-top: 1px solid rgba(255,255,255,0.12) !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.09) !important;
   margin: 16px 0 !important;
 }
-.msg-ai strong, .ai-msg strong, .assistant-msg strong, .message.assistant strong, .message.ai strong {
-  font-weight: 650 !important;
-}
 
-/* 2. Hiệu ứng fade-in cho từng từ/đoạn mới đổ vào */
-@keyframes organWordFade {
+/* 4. Hiệu ứng wipe-fade chữ mượt như DeepSeek (giây 0:04 - 0:16) */
+@keyframes dsFadeReveal {
   0% {
-    opacity: 0;
-    filter: blur(2.5px);
+    opacity: 0.08;
+    filter: blur(1.4px);
     transform: translateY(1px);
   }
   100% {
@@ -11776,194 +11816,273 @@
     transform: translateY(0);
   }
 }
-.organ-stream-chunk {
-  animation: organWordFade 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+.ds-chunk-in {
+  animation: dsFadeReveal 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-/* 3. Chấm tròn trắng nhấp nháy ở cuối câu đang gõ */
-@keyframes organDotPulse {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.45; transform: scale(0.78); }
+/* Đuôi chữ đang gõ có vệt mờ nhẹ kiểu gradient tail */
+.ds-streaming-active > *:last-child {
+  mask-image: linear-gradient(90deg, #000 84%, rgba(0,0,0,0.45) 100%);
+  -webkit-mask-image: linear-gradient(90deg, #000 84%, rgba(0,0,0,0.45) 100%);
 }
-.organ-typing-dot {
+
+/* 5. Chấm tròn trắng phát sáng mềm (giây 0:16) */
+@keyframes dsCursorPulse {
+  0%, 100% { opacity: 0.96; transform: scale(1); }
+  50% { opacity: 0.42; transform: scale(0.8); }
+}
+.ds-typing-dot {
   display: inline-block;
-  width: 9px;
-  height: 9px;
-  margin-left: 6px;
+  width: 11px;
+  height: 11px;
+  margin-left: 7px;
   border-radius: 50%;
-  background: currentColor;
+  background: radial-gradient(circle, #ffffff 35%, rgba(255,255,255,0.6) 100%);
   vertical-align: middle;
-  animation: organDotPulse 0.95s ease-in-out infinite;
-  box-shadow: 0 0 8px rgba(255,255,255,0.35);
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.45);
+  animation: dsCursorPulse 0.92s ease-in-out infinite;
 }
 
-/* 4. Khối Suy nghĩ thu gọn được giống DeepSeek */
-.organ-think-box {
-  margin: 4px 0 12px 0;
-  color: rgba(255,255,255,0.62);
+/* 6. Khối Suy nghĩ / Đã suy nghĩ trong Xs › */
+.ds-think-wrap {
+  margin: 2px 0 14px 0;
   font-size: 13.5px;
   line-height: 1.55;
 }
-.organ-think-toggle {
+.ds-think-head {
   display: inline-flex;
   align-items: center;
   gap: 6px;
   cursor: pointer;
   user-select: none;
+  color: #a1a6b0;
   font-weight: 500;
-  color: rgba(255,255,255,0.78);
   padding: 2px 0;
+  transition: color 0.18s ease;
 }
-.organ-think-chevron {
+.ds-think-head:active {
+  color: #fff;
+}
+.ds-think-arrow {
   display: inline-block;
-  font-size: 12px;
-  transition: transform 0.22s ease;
+  font-size: 13px;
+  line-height: 1;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.organ-think-box.open .organ-think-chevron {
+.ds-think-wrap.open .ds-think-arrow {
   transform: rotate(90deg);
 }
-.organ-think-body {
-  display: none;
-  margin-top: 6px;
-  padding-left: 11px;
-  border-left: 2px solid rgba(255,255,255,0.16);
-  color: rgba(255,255,255,0.58);
+.ds-think-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ds-think-wrap.open .ds-think-collapse {
+  grid-template-rows: 1fr;
+}
+.ds-think-inner {
+  overflow: hidden;
+}
+.ds-think-body {
+  margin-top: 8px;
+  padding-left: 12px;
+  border-left: 2px solid rgba(255, 255, 255, 0.14);
+  color: var(--ds-text-dim);
   white-space: pre-wrap;
-  animation: organWordFade 0.28s ease;
-}
-.organ-think-box.open .organ-think-body {
-  display: block;
-}
-.organ-think-timer {
-  font-variant-numeric: tabular-nums;
 }
 
-/* 5. Hàng nút copy/like/dislike gọn nhẹ dưới phản hồi */
-.msg-actions, .ai-actions {
-  opacity: 0.72;
-  transition: opacity 0.2s ease;
+/* 7. Vệt mờ cạnh dưới khung chat trên thanh nhập */
+#chatBox, #messages, .chat-messages, .messages {
+  padding-bottom: 18px !important;
+  scroll-behavior: smooth;
 }
-.msg-actions:hover, .ai-actions:hover {
-  opacity: 1;
+
+/* 8. Thanh nhập pill bo tròn + chip xanh kiểu DeepSeek */
+.input-bar, .chat-input-wrap, .composer, footer form {
+  background: var(--ds-surface) !important;
+  border: 1px solid var(--ds-border) !important;
+  border-radius: 26px !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35) !important;
+}
+.chip.active, .mode-btn.active, .tool-pill.active {
+  background: rgba(77, 107, 254, 0.16) !important;
+  border-color: rgba(77, 107, 254, 0.55) !important;
+  color: #7d96ff !important;
+}
+
+/* 9. Hàng nút hành động mảnh dưới tin nhắn AI (giây 0:18) */
+.ds-actions-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 8px;
+  padding-top: 2px;
+  color: #7a808a;
+  opacity: 0;
+  animation: dsFadeReveal 0.35s ease forwards;
+}
+.ds-action-btn {
+  background: transparent;
+  border: none;
+  color: inherit;
+  padding: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.ds-action-btn:active {
+  color: #ffffff;
+  background: rgba(255,255,255,0.08);
 }
 </style>
 <script id="organ-deepseek-fx">
 (function () {
-  if (window.__organDeepSeekFxLoaded) return;
-  window.__organDeepSeekFxLoaded = true;
+  if (window.__organDeepSeekV2) return;
+  window.__organDeepSeekV2 = true;
 
   const AI_SELECTOR = '.msg-ai, .ai-msg, .assistant-msg, .message.assistant, .message.ai, [data-role="assistant"]';
-  let dotEl = null;
+  let activeDot = null;
   let idleTimer = null;
+  let activeEl = null;
 
-  function ensureDot() {
-    if (!dotEl) {
-      dotEl = document.createElement('span');
-      dotEl.className = 'organ-typing-dot';
-      dotEl.setAttribute('aria-hidden', 'true');
+  function getDot() {
+    if (!activeDot) {
+      activeDot = document.createElement('span');
+      activeDot.className = 'ds-typing-dot';
+      activeDot.setAttribute('aria-hidden', 'true');
     }
-    return dotEl;
+    return activeDot;
   }
 
-  function removeDot() {
-    if (dotEl && dotEl.parentNode) {
-      dotEl.parentNode.removeChild(dotEl);
+  function clearDot() {
+    if (activeDot && activeDot.parentNode) activeDot.parentNode.removeChild(activeDot);
+    if (activeEl) {
+      activeEl.classList.remove('ds-streaming-active');
+      ensureActionBar(activeEl);
+      activeEl = null;
     }
   }
 
-  function findChatContainer() {
+  function scrollContainer() {
     return document.querySelector('#chatBox, #messages, .chat-messages, .messages, main') || document.scrollingElement;
   }
 
-  function smoothScrollBottom() {
-    const box = findChatContainer();
-    if (!box) return;
-    const dist = box.scrollHeight - box.scrollTop - box.clientHeight;
-    if (dist < 180) {
-      box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' });
+  function autoScroll() {
+    const c = scrollContainer();
+    if (!c) return;
+    if (c.scrollHeight - c.scrollTop - c.clientHeight < 220) {
+      c.scrollTo({ top: c.scrollHeight, behavior: 'smooth' });
     }
   }
 
-  // Biến thẻ <think>...</think> thành khối "Đã suy nghĩ trong Xs >" có thể mở/đóng
-  function transformThinkBlocks(root) {
-    if (!root || root.dataset.organThinkParsed === '1') return;
-    const html = root.innerHTML || '';
-    const match = html.match(/<think>([\s\S]*?)<\/think>/i);
-    if (!match) return;
+  function parseThink(el) {
+    if (!el || el.dataset.dsThinkDone === '1') return;
+    const html = el.innerHTML || '';
+    const m = html.match(/<think>([\s\S]*?)<\/think>/i);
+    if (!m) return;
 
-    const startTs = Number(root.dataset.organStartTs || Date.now());
+    const startTs = Number(el.dataset.dsStartTs || Date.now());
     const secs = Math.max(1, Math.round((Date.now() - startTs) / 1000));
-    const thinkText = match[1].trim();
-    const restHtml = html.replace(match[0], '').trim();
+    const thought = m[1].trim();
+    const rest = html.replace(m[0], '').trim();
 
-    const box = document.createElement('div');
-    box.className = 'organ-think-box';
-    box.innerHTML =
-      '<div class="organ-think-toggle">' +
-      '<span>Đã suy nghĩ trong <span class="organ-think-timer">' + secs + '</span> giây</span>' +
-      '<span class="organ-think-chevron">›</span>' +
+    const wrap = document.createElement('div');
+    wrap.className = 'ds-think-wrap';
+    wrap.innerHTML =
+      '<div class="ds-think-head">' +
+        '<span>Đã suy nghĩ trong ' + secs + ' giây</span>' +
+        '<span class="ds-think-arrow">›</span>' +
       '</div>' +
-      '<div class="organ-think-body"></div>';
-    box.querySelector('.organ-think-body').textContent = thinkText;
-    box.querySelector('.organ-think-toggle').addEventListener('click', function () {
-      box.classList.toggle('open');
+      '<div class="ds-think-collapse"><div class="ds-think-inner"><div class="ds-think-body"></div></div></div>';
+    wrap.querySelector('.ds-think-body').textContent = thought;
+    wrap.querySelector('.ds-think-head').addEventListener('click', function () {
+      wrap.classList.toggle('open');
     });
 
-    root.innerHTML = restHtml;
-    root.insertBefore(box, root.firstChild);
-    root.dataset.organThinkParsed = '1';
+    el.innerHTML = rest;
+    el.insertBefore(wrap, el.firstChild);
+    el.dataset.dsThinkDone = '1';
   }
 
-  function attachStreamingFx(el) {
+  function ensureActionBar(el) {
+    if (!el || el.querySelector('.ds-actions-bar') || el.querySelector('.msg-actions, .ai-actions')) return;
+    const text = (el.innerText || '').trim();
+    if (text.length < 4) return;
+
+    const bar = document.createElement('div');
+    bar.className = 'ds-actions-bar';
+    bar.innerHTML =
+      '<button class="ds-action-btn" data-act="copy" title="Sao chép" aria-label="Sao chép">' +
+        '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>' +
+      '</button>' +
+      '<button class="ds-action-btn" data-act="like" title="Thích" aria-label="Thích">' +
+        '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3H14z"/><path d="M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"/></svg>' +
+      '</button>' +
+      '<button class="ds-action-btn" data-act="dislike" title="Không thích" aria-label="Không thích">' +
+        '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3H10z"/><path d="M17 2h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/></svg>' +
+      '</button>';
+
+    bar.querySelector('[data-act="copy"]').addEventListener('click', function () {
+      const clean = (el.innerText || '').trim();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(clean);
+      }
+      this.style.color = '#7d96ff';
+      setTimeout(() => { this.style.color = ''; }, 900);
+    });
+
+    el.appendChild(bar);
+  }
+
+  function onAiUpdate(el) {
     if (!el) return;
-    if (!el.dataset.organStartTs) {
-      el.dataset.organStartTs = String(Date.now());
-    }
-    transformThinkBlocks(el);
+    if (!el.dataset.dsStartTs) el.dataset.dsStartTs = String(Date.now());
+    parseThink(el);
 
-    // Gắn animation fade-in cho phần tử mới thêm cuối cùng
+    activeEl = el;
+    el.classList.add('ds-streaming-active');
+
     const last = el.lastElementChild;
-    if (last && last !== dotEl && !last.classList.contains('organ-stream-chunk') && !last.classList.contains('organ-think-box')) {
-      last.classList.add('organ-stream-chunk');
+    if (last && last !== activeDot && !last.classList.contains('ds-think-wrap') && !last.classList.contains('ds-actions-bar')) {
+      last.classList.remove('ds-chunk-in');
+      void last.offsetWidth;
+      last.classList.add('ds-chunk-in');
     }
 
-    // Đặt chấm tròn trắng nhấp nháy ở cuối câu đang gõ
-    const d = ensureDot();
-    if (last && (last.tagName === 'P' || last.tagName === 'LI' || last.tagName === 'SPAN')) {
-      last.appendChild(d);
+    const d = getDot();
+    const anchor = el.lastElementChild;
+    if (anchor && /^(P|LI|SPAN|DIV)$/.test(anchor.tagName) && !anchor.classList.contains('ds-actions-bar') && !anchor.classList.contains('ds-think-wrap')) {
+      anchor.appendChild(d);
     } else {
       el.appendChild(d);
     }
 
-    smoothScrollBottom();
+    autoScroll();
 
-    // Tự ẩn chấm tròn khi AI dừng gõ ~1.1s
     clearTimeout(idleTimer);
-    idleTimer = setTimeout(function () {
-      removeDot();
-    }, 1100);
+    idleTimer = setTimeout(clearDot, 950);
   }
 
-  const observer = new MutationObserver(function (mutations) {
-    for (const m of mutations) {
-      const target = m.target.nodeType === 1 ? m.target : m.target.parentElement;
-      if (!target) continue;
-      if (target === dotEl || (target.closest && target.closest('.organ-think-box'))) continue;
-      const aiEl = target.closest ? target.closest(AI_SELECTOR) : null;
-      if (aiEl) {
-        attachStreamingFx(aiEl);
-      }
+  const observer = new MutationObserver(function (muts) {
+    for (const m of muts) {
+      const t = m.target.nodeType === 1 ? m.target : m.target.parentElement;
+      if (!t || t === activeDot) continue;
+      if (t.closest && (t.closest('.ds-think-wrap') || t.closest('.ds-actions-bar'))) continue;
+      const aiEl = t.closest ? t.closest(AI_SELECTOR) : null;
+      if (aiEl) onAiUpdate(aiEl);
     }
   });
 
-  function start() {
+  function boot() {
     observer.observe(document.body, { childList: true, subtree: true, characterData: true });
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', start);
+    document.addEventListener('DOMContentLoaded', boot);
   } else {
-    start();
+    boot();
   }
 })();
 </script>
