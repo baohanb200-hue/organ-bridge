@@ -30,7 +30,7 @@ FALLBACK_MODELS = [
     m.strip()
     for m in os.environ.get(
         "GEMINI_MODELS",
-        "gemini-3.5-flash-lite,gemini-3.8-flash,gemini-2.5-flash",
+        "gemini-2.5-flash,gemini-3.5-flash-lite,gemini-3.8-flash",
     ).split(",")
     if m.strip()
 ]
@@ -124,7 +124,7 @@ def get_gemini_client() -> genai.Client:
             status_code=500,
             detail="Chưa cấu hình GEMINI_API_KEY trong Render Environment.",
         )
-    return genai.Client(api_key=api_key)
+    return genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=15000))
 
 
 def build_prompt_and_config(req: ChatRequest):
@@ -147,7 +147,7 @@ def build_prompt_and_config(req: ChatRequest):
     prompt = "\n".join(lines) if lines else "Xin chào"
     config = types.GenerateContentConfig(
         system_instruction="\n\n".join(system_parts),
-        max_output_tokens=req.max_tokens or 1024,
+        max_output_tokens=req.max_tokens or 1536,
         temperature=req.temperature if req.temperature is not None else 0.7,
         thinking_config=types.ThinkingConfig(thinking_budget=0),
     )
