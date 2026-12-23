@@ -124,7 +124,7 @@ def get_gemini_client() -> genai.Client:
             status_code=500,
             detail="Chưa cấu hình GEMINI_API_KEY trong Render Environment.",
         )
-    return genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=15000))
+    return genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=60000))
 
 
 def build_prompt_and_config(req: ChatRequest):
