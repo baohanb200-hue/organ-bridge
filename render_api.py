@@ -26,14 +26,19 @@ BASE_SYSTEM_PROMPT = (
     "Ưu tiên sử dụng kiến thức kỹ năng (Claude skills) được cung cấp bên dưới khi phù hợp."
 )
 
+# Ưu tiên model nhanh & ổn định nhất lên đầu
 FALLBACK_MODELS = [
     m.strip()
     for m in os.environ.get(
         "GEMINI_MODELS",
-        "gemini-3.6-flash,gemini-3.1-flash-lite,gemini-3.8-flash,gemini-3.5-flash-lite,gemma-4-31b-it,gemini-4-hydrogen",
+        "gemini-3.5-flash-lite,gemini-3.1-flash-lite,gemini-3.6-flash,gemini-3.8-flash,gemma-4-31b-it,gemini-4-hydrogen",
     ).split(",")
     if m.strip()
 ]
+
+# Nhớ model nào vừa bị lỗi/503 để bỏ qua trong 5 phút (không tốn 20s chờ lại)
+MODEL_COOLDOWN_UNTIL = {}
+COOLDOWN_SECONDS = 300
 
 SKILLS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "awesome_claude_skills_train.jsonl")
 
@@ -55,9 +60,7 @@ def load_claude_skills(path: str):
             q, a = "", ""
             if "contents" in obj and isinstance(obj["contents"], list):
                 for c in obj["contents"]:
-                    text = "".join(
-                        p.get("text", "") for p in c.get("parts", []) if isinstance(p, dict)
-                    ).strip()
+                    text = "".join(p.get("text", "") for p in c.get("parts", []) if isinstance(p, dict)).strip()
                     if not text:
                         continue
                     if c.get("role") == "model":
@@ -86,22 +89,39 @@ def load_claude_skills(path: str):
 CLAUDE_SKILLS = load_claude_skills(SKILLS_FILE)
 
 
-def retrieve_skill_context(query: str, max_items: int = 5) -> str:
+def retrieve_skill_context(query: str, max_items: int = 4) -> str:
     if not CLAUDE_SKILLS:
         return ""
     words = [w for w in re.findall(r"\w+", query.lower()) if len(w) >= 2]
+    if not words:
+        return ""
     scored = []
     for item in CLAUDE_SKILLS:
         score = sum(1 for w in words if w in item["blob"])
         if score > 0:
             scored.append((score, item))
+    if not scored:
+        return ""
     scored.sort(key=lambda x: x[0], reverse=True)
-    selected = [x[1] for x in scored[:max_items]] if scored else CLAUDE_SKILLS[:3]
-
-    parts = [f"Tổng số kỹ năng đã nạp trong bộ nhớ: {len(CLAUDE_SKILLS)}."]
+    selected = [x[1] for x in scored[:max_items]]
+    parts = []
     for i, it in enumerate(selected, 1):
         parts.append(f"[Skill {i}]\nHỏi: {it['q']}\nTrả lời chuẩn: {it['a']}")
     return "\n\n".join(parts)
+
+
+def get_ordered_candidates(requested_model: Optional[str]) -> List[str]:
+    now = time.time()
+    base = []
+    if requested_model and requested_model.startswith("gemini-"):
+        base.append(requested_model)
+    for m in FALLBACK_MODELS:
+        if m not in base:
+            base.append(m)
+
+    healthy = [m for m in base if MODEL_COOLDOWN_UNTIL.get(m, 0) <= now]
+    cooling = [m for m in base if MODEL_COOLDOWN_UNTIL.get(m, 0) > now]
+    return healthy + cooling
 
 
 class ChatMessage(BaseModel):
@@ -112,7 +132,7 @@ class ChatMessage(BaseModel):
 class ChatRequest(BaseModel):
     model: Optional[str] = None
     messages: List[ChatMessage]
-    max_tokens: Optional[int] = 1024
+    max_tokens: Optional[int] = 1536
     temperature: Optional[float] = 0.7
     stream: Optional[bool] = False
 
@@ -124,7 +144,7 @@ def get_gemini_client() -> genai.Client:
             status_code=500,
             detail="Chưa cấu hình GEMINI_API_KEY trong Render Environment.",
         )
-    return genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=20000))
+    return genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=10000))
 
 
 def build_prompt_and_config(req: ChatRequest):
@@ -142,7 +162,7 @@ def build_prompt_and_config(req: ChatRequest):
 
     skill_ctx = retrieve_skill_context(last_user_text)
     if skill_ctx:
-        system_parts.append("Kiến thức kỹ năng Claude đã huấn luyện:\n" + skill_ctx)
+        system_parts.append("Kiến thức kỹ năng liên quan:\n" + skill_ctx)
 
     prompt = "\n".join(lines) if lines else "Xin chào"
     config = types.GenerateContentConfig(
@@ -151,25 +171,30 @@ def build_prompt_and_config(req: ChatRequest):
         temperature=req.temperature if req.temperature is not None else 0.7,
         thinking_config=types.ThinkingConfig(thinking_budget=0),
     )
-
-    candidates = []
-    if req.model and req.model.startswith("gemini-"):
-        candidates.append(req.model)
-    for m in FALLBACK_MODELS:
-        if m not in candidates:
-            candidates.append(m)
-
+    candidates = get_ordered_candidates(req.model)
     return prompt, config, candidates
+
+
+def make_model_cfg(model_name: str, config: types.GenerateContentConfig):
+    if model_name.startswith("gemini-"):
+        return config
+    return types.GenerateContentConfig(
+        system_instruction=config.system_instruction,
+        max_output_tokens=config.max_output_tokens,
+        temperature=config.temperature,
+    )
 
 
 @app.get("/")
 def root():
+    now = time.time()
     return {
         "status": "ok",
         "service": "organ-bridge",
         "streaming": True,
         "skills_loaded": len(CLAUDE_SKILLS),
         "models": FALLBACK_MODELS,
+        "cooldown_models": [m for m, ts in MODEL_COOLDOWN_UNTIL.items() if ts > now],
         "gemini_ready": bool(os.environ.get("GEMINI_API_KEY", "").strip()),
     }
 
@@ -192,15 +217,10 @@ def chat_completions(req: ChatRequest):
             for model_name in candidates:
                 sent_any = False
                 try:
-                    cfg = config if model_name.startswith("gemini-") else types.GenerateContentConfig(
-                        system_instruction=config.system_instruction,
-                        max_output_tokens=config.max_output_tokens,
-                        temperature=config.temperature,
-                    )
                     stream = client.models.generate_content_stream(
                         model=model_name,
                         contents=prompt,
-                        config=cfg,
+                        config=make_model_cfg(model_name, config),
                     )
                     first_chunk = {
                         "id": req_id,
@@ -214,7 +234,6 @@ def chat_completions(req: ChatRequest):
                         text = getattr(chunk, "text", None)
                         if text:
                             sent_any = True
-                            # Tách từng từ để gõ mượt y hệt DeepSeek (~22ms/từ)
                             for word in re.findall(r"\S+\s*|\n+", text):
                                 payload = {
                                     "id": req_id,
@@ -224,7 +243,7 @@ def chat_completions(req: ChatRequest):
                                     "choices": [{"index": 0, "delta": {"content": word}, "finish_reason": None}],
                                 }
                                 yield f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
-                                time.sleep(0.022)
+                                time.sleep(0.015)
 
                     done_chunk = {
                         "id": req_id,
@@ -238,6 +257,7 @@ def chat_completions(req: ChatRequest):
                     return
                 except Exception as e:
                     last_err = e
+                    MODEL_COOLDOWN_UNTIL[model_name] = time.time() + COOLDOWN_SECONDS
                     if sent_any:
                         break
                     continue
@@ -247,13 +267,7 @@ def chat_completions(req: ChatRequest):
                 "object": "chat.completion.chunk",
                 "created": created,
                 "model": candidates[0],
-                "choices": [
-                    {
-                        "index": 0,
-                        "delta": {"content": f"\n[Lỗi stream Gemini: {last_err}]"},
-                        "finish_reason": "stop",
-                    }
-                ],
+                "choices": [{"index": 0, "delta": {"content": f"\n[Lỗi stream Gemini: {last_err}]"}, "finish_reason": "stop"}],
             }
             yield f"data: {json.dumps(err_chunk, ensure_ascii=False)}\n\n"
             yield "data: [DONE]\n\n"
@@ -271,15 +285,10 @@ def chat_completions(req: ChatRequest):
     last_err = None
     for model_name in candidates:
         try:
-            cfg = config if model_name.startswith("gemini-") else types.GenerateContentConfig(
-                system_instruction=config.system_instruction,
-                max_output_tokens=config.max_output_tokens,
-                temperature=config.temperature,
-            )
             resp = client.models.generate_content(
                 model=model_name,
                 contents=prompt,
-                config=cfg,
+                config=make_model_cfg(model_name, config),
             )
             return {
                 "id": req_id,
@@ -296,6 +305,7 @@ def chat_completions(req: ChatRequest):
             }
         except Exception as e:
             last_err = e
+            MODEL_COOLDOWN_UNTIL[model_name] = time.time() + COOLDOWN_SECONDS
             continue
 
     raise HTTPException(status_code=500, detail=f"Lỗi gọi Gemini: {last_err}")
