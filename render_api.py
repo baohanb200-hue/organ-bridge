@@ -47,7 +47,7 @@ def get_gemini_client() -> genai.Client:
     if not api_key:
         raise HTTPException(status_code=500, detail="Chưa cấu hình GEMINI_API_KEY trong Render Environment.")
     if _CLIENT is None or _CLIENT_KEY != api_key:
-        _CLIENT = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=6000))
+        _CLIENT = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=10000))
         _CLIENT_KEY = api_key
     return _CLIENT
 
