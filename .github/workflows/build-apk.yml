@@ -29,7 +29,7 @@ jobs:
           fi
           printf '%s' "$ORGAN_KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > "$HOME/.android/debug.keystore"
           echo "=== FIXED KEYSTORE SHA-1 ==="
-          keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | grep "SHA1:"
+          keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android | grep -iE "alias|sha1|sha-1|error" || true
 
       - name: Build Debug APK
         run: gradle assembleDebug --no-daemon
