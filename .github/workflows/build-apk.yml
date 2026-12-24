@@ -21,11 +21,16 @@ jobs:
         env:
           ORGAN_KEYSTORE_B64: ${{ secrets.ORGAN_KEYSTORE_B64 }}
         run: |
-          if [ -n "$ORGAN_KEYSTORE_B64" ]; then
-            mkdir -p ~/.android
-            echo "$ORGAN_KEYSTORE_B64" | base64 -d > ~/.android/debug.keystore
-            echo "Fixed debug keystore restored"
+          set -e
+          mkdir -p "$HOME/.android"
+          if [ -z "$ORGAN_KEYSTORE_B64" ]; then
+            echo "ERROR: Secret ORGAN_KEYSTORE_B64 dang trong!"
+            exit 1
           fi
+          printf '%s' "$ORGAN_KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > "$HOME/.android/debug.keystore"
+          echo "=== FIXED KEYSTORE SHA-1 ==="
+          keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | grep "SHA1:"
+
       - name: Build Debug APK
         run: gradle assembleDebug --no-daemon
       - name: Upload APK
