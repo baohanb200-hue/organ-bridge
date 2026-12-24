@@ -12086,5 +12086,291 @@ html, body {
   }
 })();
 </script>
+
+<!-- ORGAN_TOKEN_QUOTA_V1_START -->
+<style>
+  .organ-early-stop-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 14px 4px 10px;
+    padding: 14px 16px;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.03);
+    color: #e8eaed;
+    font-family: inherit;
+  }
+  .organ-early-stop-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  .organ-early-stop-icon {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    color: #9aa0a6;
+  }
+  .organ-early-stop-text {
+    font-size: 15px;
+    line-height: 1.35;
+    font-weight: 500;
+    color: #f1f3f4;
+  }
+  .organ-early-stop-sub {
+    display: block;
+    margin-top: 2px;
+    font-size: 12px;
+    font-weight: 400;
+    color: #9aa0a6;
+  }
+  .organ-continue-btn {
+    flex-shrink: 0;
+    border: none;
+    border-radius: 999px;
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    background: #4e5055;
+    color: #f1f3f4;
+    transition: opacity 0.2s, transform 0.1s;
+  }
+  .organ-continue-btn.is-ready {
+    background: #f1f3f4;
+    color: #111214;
+  }
+  .organ-continue-btn.is-locked {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .organ-input-locked {
+    opacity: 0.55 !important;
+    pointer-events: none !important;
+  }
+</style>
+<script>
+(() => {
+  const KEY = "organ_token_quota_v1";
+  const LIMIT = 10000;
+  const WINDOW_MS = 24 * 60 * 60 * 1000;
+  const RENDER_PATH = "organ-bridge.onrender.com/v1/chat/completions";
+  const origFetch = window.fetch.bind(window);
+
+  function loadQuota() {
+    try {
+      const q = JSON.parse(localStorage.getItem(KEY) || "null");
+      if (q && typeof q.used === "number" && typeof q.resetAt === "number") {
+        if (Date.now() >= q.resetAt) {
+          return { used: 0, resetAt: Date.now() + WINDOW_MS, stoppedEarly: q.stoppedEarly || false };
+        }
+        return q;
+      }
+    } catch (_) {}
+    return { used: 0, resetAt: Date.now() + WINDOW_MS, stoppedEarly: false };
+  }
+
+  function saveQuota(q) {
+    try { localStorage.setItem(KEY, JSON.stringify(q)); } catch (_) {}
+  }
+
+  function isLocked(q) {
+    return q.used >= LIMIT && Date.now() < q.resetAt;
+  }
+
+  function fmtLeft(ms) {
+    if (ms <= 0) return "0 phút";
+    const totalMin = Math.ceil(ms / 60000);
+    const h = Math.floor(totalMin / 60);
+    const m = totalMin % 60;
+    if (h > 0 && m > 0) return `${h} giờ ${m} phút`;
+    if (h > 0) return `${h} giờ`;
+    return `${m} phút`;
+  }
+
+  function getInputEl() {
+    return document.querySelector("textarea") || document.querySelector('input[type="text"]');
+  }
+
+  function setInputLocked(locked, q) {
+    const inp = getInputEl();
+    if (!inp) return;
+    const origPh = inp.getAttribute("data-organ-orig-ph") || inp.getAttribute("placeholder") || "Hỏi organ bất cứ điều gì...";
+    if (!inp.getAttribute("data-organ-orig-ph")) inp.setAttribute("data-organ-orig-ph", origPh);
+
+    if (locked) {
+      inp.disabled = true;
+      inp.classList.add("organ-input-locked");
+      inp.setAttribute("placeholder", `Đã hết 10.000 token • Reset sau ${fmtLeft(q.resetAt - Date.now())}`);
+    } else {
+      inp.disabled = false;
+      inp.classList.remove("organ-input-locked");
+      inp.setAttribute("placeholder", origPh);
+    }
+  }
+
+  function sendContinuePrompt() {
+    const inp = getInputEl();
+    if (!inp) return;
+    const prompt = "Hãy viết tiếp chính xác từ chỗ bạn vừa dừng, giữ nguyên mạch văn và không lặp lại phần trước.";
+    const setter = Object.getOwnPropertyDescriptor(inp.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype, "value")?.set;
+    if (setter) setter.call(inp, prompt); else inp.value = prompt;
+    inp.dispatchEvent(new Event("input", { bubbles: true }));
+    inp.dispatchEvent(new Event("change", { bubbles: true }));
+    setTimeout(() => {
+      const form = inp.closest("form");
+      const sendBtn = (form && form.querySelector('button[type="submit"], button')) ||
+                      document.querySelector('button[aria-label*="Send"], button[aria-label*="Gửi"], .send-btn');
+      if (sendBtn && !sendBtn.disabled) sendBtn.click();
+      else inp.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", keyCode: 13, bubbles: true }));
+    }, 120);
+  }
+
+  function renderCard(q) {
+    let card = document.getElementById("organ-early-stop-card");
+    if (!q.stoppedEarly && !isLocked(q)) {
+      if (card) card.remove();
+      return;
+    }
+    const locked = isLocked(q);
+    if (!card) {
+      card = document.createElement("div");
+      card.id = "organ-early-stop-card";
+      card.className = "organ-early-stop-card";
+      card.innerHTML = `
+        <div class="organ-early-stop-left">
+          <svg class="organ-early-stop-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="12" r="9"></circle>
+            <line x1="12" y1="11" x2="12" y2="16"></line>
+            <circle cx="12" cy="8" r="0.8" fill="currentColor" stroke="none"></circle>
+          </svg>
+          <div class="organ-early-stop-text">
+            Câu trả lời này đã kết thúc sớm.
+            <span class="organ-early-stop-sub" id="organ-quota-sub"></span>
+          </div>
+        </div>
+        <button type="button" class="organ-continue-btn" id="organ-continue-btn">Tiếp tục</button>
+      `;
+      const container = document.querySelector("#messages, .messages, .chat-messages, main") || document.body;
+      container.appendChild(card);
+      card.querySelector("#organ-continue-btn").addEventListener("click", () => {
+        const cur = loadQuota();
+        if (isLocked(cur)) return;
+        cur.stoppedEarly = false;
+        saveQuota(cur);
+        card.remove();
+        setInputLocked(false, cur);
+        sendContinuePrompt();
+      });
+    }
+    const sub = card.querySelector("#organ-quota-sub");
+    const btn = card.querySelector("#organ-continue-btn");
+    if (locked) {
+      sub.textContent = `Đã dùng hết 10.000 token • Reset sau ${fmtLeft(q.resetAt - Date.now())}`;
+      btn.className = "organ-continue-btn is-locked";
+      btn.disabled = true;
+    } else {
+      sub.textContent = "Đã reset 10.000 token • Bấm Tiếp tục để viết tiếp";
+      btn.className = "organ-continue-btn is-ready";
+      btn.disabled = false;
+    }
+  }
+
+  function syncUI() {
+    const q = loadQuota();
+    setInputLocked(isLocked(q), q);
+    renderCard(q);
+  }
+
+  window.fetch = async (input, init) => {
+    const url = typeof input === "string" ? input : (input && input.url) || "";
+    if (!url.includes(RENDER_PATH)) return origFetch(input, init);
+
+    const q = loadQuota();
+    if (isLocked(q)) {
+      syncUI();
+      throw new Error(`Bạn đã hết 10.000 token trong 24h. Vui lòng đợi ${fmtLeft(q.resetAt - Date.now())}.`);
+    }
+
+    // Ước tính token đầu vào từ body JSON
+    let inChars = 0;
+    try {
+      if (init && typeof init.body === "string") {
+        const parsed = JSON.parse(init.body);
+        inChars = JSON.stringify(parsed.messages || "").length;
+      }
+    } catch (_) {}
+    q.used += Math.max(1, Math.ceil(inChars / 4));
+    saveQuota(q);
+
+    const resp = await origFetch(input, init);
+    if (!resp.ok || !resp.body) {
+      if (resp.status === 429) {
+        q.used = LIMIT;
+        q.stoppedEarly = true;
+        saveQuota(q);
+        syncUI();
+      }
+      return resp;
+    }
+
+    // Theo dõi token stream thực tế và ngắt đúng khi chạm 10.000 token
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    const encoder = new TextEncoder();
+    let outChars = 0;
+    let stopped = false;
+
+    const stream = new ReadableStream({
+      async pull(controller) {
+        if (stopped) {
+          controller.close();
+          return;
+        }
+        const { done, value } = await reader.read();
+        if (done) {
+          const cur = loadQuota();
+          cur.used += Math.ceil(outChars / 4);
+          if (cur.used >= LIMIT) {
+            cur.used = LIMIT;
+            cur.stoppedEarly = true;
+          }
+          saveQuota(cur);
+          syncUI();
+          controller.close();
+          return;
+        }
+        const chunkText = decoder.decode(value, { stream: true });
+        outChars += chunkText.length;
+        const projected = loadQuota().used + Math.ceil(outChars / 4);
+        if (projected >= LIMIT) {
+          const cur = loadQuota();
+          cur.used = LIMIT;
+          cur.stoppedEarly = true;
+          saveQuota(cur);
+          stopped = true;
+          try { await reader.cancel(); } catch (_) {}
+          controller.enqueue(value);
+          controller.enqueue(encoder.encode("\n\ndata: [DONE]\n\n"));
+          controller.close();
+          setTimeout(syncUI, 150);
+          return;
+        }
+        controller.enqueue(value);
+      }
+    });
+
+    return new Response(stream, { status: resp.status, statusText: resp.statusText, headers: resp.headers });
+  };
+
+  setInterval(syncUI, 30000);
+  document.addEventListener("DOMContentLoaded", () => setTimeout(syncUI, 400));
+  setTimeout(syncUI, 600);
+})();
+</script>
+<!-- ORGAN_TOKEN_QUOTA_V1_END -->
 </body>
 </html>
