@@ -21,12 +21,10 @@ app.add_middleware(
 )
 
 BASE_SYSTEM_PROMPT = (
-    "Bạn là organ, trợ lý AI tiếng Việt chạy trong ứng dụng organ. "
-    "Trả lời rõ ràng, ngắn gọn, tự nhiên và hữu ích. "
-    "Ưu tiên sử dụng kiến thức kỹ năng (Claude skills) được cung cấp bên dưới khi phù hợp."
+    "Bạn là organ, trợ lý AI trong ứng dụng organ. "
+    "Trả lời nhanh, tự nhiên, rõ ràng và hữu ích."
 )
 
-# Ưu tiên model nhanh & ổn định nhất lên đầu
 FALLBACK_MODELS = [
     m.strip()
     for m in os.environ.get(
@@ -36,12 +34,24 @@ FALLBACK_MODELS = [
     if m.strip()
 ]
 
-# Nhớ model nào vừa bị lỗi/503 để bỏ qua trong 5 phút (không tốn 20s chờ lại)
 MODEL_COOLDOWN_UNTIL = {}
-COOLDOWN_SECONDS = 300
+COOLDOWN_SECONDS = 600
+
+# Tái sử dụng 1 kết nối Gemini toàn cục để phản hồi nhanh nhất
+_CLIENT = None
+_CLIENT_KEY = ""
+
+def get_gemini_client() -> genai.Client:
+    global _CLIENT, _CLIENT_KEY
+    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not api_key:
+        raise HTTPException(status_code=500, detail="Chưa cấu hình GEMINI_API_KEY trong Render Environment.")
+    if _CLIENT is None or _CLIENT_KEY != api_key:
+        _CLIENT = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=6000))
+        _CLIENT_KEY = api_key
+    return _CLIENT
 
 SKILLS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "awesome_claude_skills_train.jsonl")
-
 
 def load_claude_skills(path: str):
     items = []
@@ -56,59 +66,48 @@ def load_claude_skills(path: str):
                 obj = json.loads(line)
             except json.JSONDecodeError:
                 continue
-
             q, a = "", ""
             if "contents" in obj and isinstance(obj["contents"], list):
                 for c in obj["contents"]:
                     text = "".join(p.get("text", "") for p in c.get("parts", []) if isinstance(p, dict)).strip()
-                    if not text:
-                        continue
-                    if c.get("role") == "model":
-                        a = f"{a}\n{text}".strip() if a else text
-                    else:
-                        q = f"{q}\n{text}".strip() if q else text
+                    if text:
+                        if c.get("role") == "model":
+                            a = f"{a}\n{text}".strip() if a else text
+                        else:
+                            q = f"{q}\n{text}".strip() if q else text
             elif "messages" in obj and isinstance(obj["messages"], list):
                 for m in obj["messages"]:
                     role = m.get("role", "user")
                     text = str(m.get("content", "")).strip()
-                    if not text:
-                        continue
-                    if role == "assistant":
-                        a = f"{a}\n{text}".strip() if a else text
-                    elif role == "user":
-                        q = f"{q}\n{text}".strip() if q else text
+                    if text:
+                        if role == "assistant":
+                            a = f"{a}\n{text}".strip() if a else text
+                        elif role == "user":
+                            q = f"{q}\n{text}".strip() if q else text
             elif "instruction" in obj or "prompt" in obj:
                 q = str(obj.get("instruction") or obj.get("prompt") or "").strip()
                 a = str(obj.get("output") or obj.get("response") or obj.get("completion") or "").strip()
-
             if q and a:
                 items.append({"q": q, "a": a, "blob": f"{q}\n{a}".lower()})
     return items
 
-
 CLAUDE_SKILLS = load_claude_skills(SKILLS_FILE)
 
-
-def retrieve_skill_context(query: str, max_items: int = 4) -> str:
-    if not CLAUDE_SKILLS:
+def retrieve_skill_context(query: str, max_items: int = 3) -> str:
+    if not CLAUDE_SKILLS or len(query.strip()) < 10:
         return ""
-    words = [w for w in re.findall(r"\w+", query.lower()) if len(w) >= 2]
+    words = [w for w in re.findall(r"\w+", query.lower()) if len(w) >= 3]
     if not words:
         return ""
     scored = []
     for item in CLAUDE_SKILLS:
         score = sum(1 for w in words if w in item["blob"])
-        if score > 0:
+        if score >= 2:
             scored.append((score, item))
     if not scored:
         return ""
     scored.sort(key=lambda x: x[0], reverse=True)
-    selected = [x[1] for x in scored[:max_items]]
-    parts = []
-    for i, it in enumerate(selected, 1):
-        parts.append(f"[Skill {i}]\nHỏi: {it['q']}\nTrả lời chuẩn: {it['a']}")
-    return "\n\n".join(parts)
-
+    return "\n\n".join(f"[{it['q']}]\n{it['a']}" for _, it in scored[:max_items])
 
 def get_ordered_candidates(requested_model: Optional[str]) -> List[str]:
     now = time.time()
@@ -118,16 +117,13 @@ def get_ordered_candidates(requested_model: Optional[str]) -> List[str]:
     for m in FALLBACK_MODELS:
         if m not in base:
             base.append(m)
-
     healthy = [m for m in base if MODEL_COOLDOWN_UNTIL.get(m, 0) <= now]
     cooling = [m for m in base if MODEL_COOLDOWN_UNTIL.get(m, 0) > now]
     return healthy + cooling
 
-
 class ChatMessage(BaseModel):
     role: str
     content: str
-
 
 class ChatRequest(BaseModel):
     model: Optional[str] = None
@@ -135,17 +131,6 @@ class ChatRequest(BaseModel):
     max_tokens: Optional[int] = 1536
     temperature: Optional[float] = 0.7
     stream: Optional[bool] = False
-
-
-def get_gemini_client() -> genai.Client:
-    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
-    if not api_key:
-        raise HTTPException(
-            status_code=500,
-            detail="Chưa cấu hình GEMINI_API_KEY trong Render Environment.",
-        )
-    return genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=10000))
-
 
 def build_prompt_and_config(req: ChatRequest):
     system_parts = [BASE_SYSTEM_PROMPT]
@@ -162,7 +147,7 @@ def build_prompt_and_config(req: ChatRequest):
 
     skill_ctx = retrieve_skill_context(last_user_text)
     if skill_ctx:
-        system_parts.append("Kiến thức kỹ năng liên quan:\n" + skill_ctx)
+        system_parts.append("Kỹ năng liên quan:\n" + skill_ctx)
 
     prompt = "\n".join(lines) if lines else "Xin chào"
     config = types.GenerateContentConfig(
@@ -171,9 +156,7 @@ def build_prompt_and_config(req: ChatRequest):
         temperature=req.temperature if req.temperature is not None else 0.7,
         thinking_config=types.ThinkingConfig(thinking_budget=0),
     )
-    candidates = get_ordered_candidates(req.model)
-    return prompt, config, candidates
-
+    return prompt, config, get_ordered_candidates(req.model)
 
 def make_model_cfg(model_name: str, config: types.GenerateContentConfig):
     if model_name.startswith("gemini-"):
@@ -184,25 +167,22 @@ def make_model_cfg(model_name: str, config: types.GenerateContentConfig):
         temperature=config.temperature,
     )
 
-
 @app.get("/")
 def root():
     now = time.time()
     return {
         "status": "ok",
         "service": "organ-bridge",
-        "streaming": True,
+        "mode": "ultra-fast",
         "skills_loaded": len(CLAUDE_SKILLS),
         "models": FALLBACK_MODELS,
         "cooldown_models": [m for m, ts in MODEL_COOLDOWN_UNTIL.items() if ts > now],
         "gemini_ready": bool(os.environ.get("GEMINI_API_KEY", "").strip()),
     }
 
-
 @app.get("/ping")
 def ping():
-    return {"pong": True, "ts": int(time.time()), "skills_loaded": len(CLAUDE_SKILLS)}
-
+    return {"pong": True, "ts": int(time.time())}
 
 @app.post("/v1/chat/completions")
 def chat_completions(req: ChatRequest):
@@ -234,17 +214,14 @@ def chat_completions(req: ChatRequest):
                         text = getattr(chunk, "text", None)
                         if text:
                             sent_any = True
-                            for word in re.findall(r"\S+\s*|\n+", text):
-                                payload = {
-                                    "id": req_id,
-                                    "object": "chat.completion.chunk",
-                                    "created": created,
-                                    "model": model_name,
-                                    "choices": [{"index": 0, "delta": {"content": word}, "finish_reason": None}],
-                                }
-                                yield f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
-                                time.sleep(0.015)
-
+                            payload = {
+                                "id": req_id,
+                                "object": "chat.completion.chunk",
+                                "created": created,
+                                "model": model_name,
+                                "choices": [{"index": 0, "delta": {"content": text}, "finish_reason": None}],
+                            }
+                            yield f"data: {json.dumps(payload, ensure_ascii=False)}\n\n"
                     done_chunk = {
                         "id": req_id,
                         "object": "chat.completion.chunk",
