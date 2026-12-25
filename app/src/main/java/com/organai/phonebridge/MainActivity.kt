@@ -268,6 +268,12 @@ class MainActivity : AppCompatActivity() {
             )
         )
         setContentView(root)
+        if (android.os.Build.VERSION.SDK_INT >= 33) {
+            if (checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 2026)
+            }
+        }
+        OrganKeepAliveService.start(this)
 
         if (savedInstanceState == null) {
             webView.loadUrl("file:///android_asset/index.html")
