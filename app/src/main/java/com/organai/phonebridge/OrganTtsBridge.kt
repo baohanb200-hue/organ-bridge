@@ -97,7 +97,11 @@ class OrganTtsBridge(
                 engine.setSpeechRate(rate.coerceIn(0.6f, 2.0f))
                 engine.setPitch(pitch.coerceIn(0.6f, 1.8f))
                 val params = Bundle()
-                engine.speak(cleaned, TextToSpeech.QUEUE_FLUSH, params, UUID.randomUUID().toString())
+                val sr = engine.speak(cleaned, TextToSpeech.QUEUE_ADD, params, UUID.randomUUID().toString())
+                if (sr == TextToSpeech.ERROR) {
+                    Toast.makeText(context, "Lỗi phát giọng nói (ERROR). Hãy kiểm tra Dịch vụ giọng nói của Google.", Toast.LENGTH_LONG).show()
+                    webView.post { webView.evaluateJavascript("window.__organTtsOnEnd && window.__organTtsOnEnd();", null) }
+                }
             }
             Unit
         }

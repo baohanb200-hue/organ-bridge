@@ -9252,7 +9252,12 @@
 
             try {
                 if (window.speechSynthesis.paused) window.speechSynthesis.resume();
-                window.speechSynthesis.speak(utter);
+                if (window.OrganNativeTTS && typeof window.OrganNativeTTS.speak === "function") {
+                    window.__organTtsOnEnd = advance;
+                    window.OrganNativeTTS.speak(String(chunkText || utter.text || ""), String(utter.lang || "vi-VN"), Number(utter.rate || 1.0), Number(utter.pitch || 1.0));
+                } else {
+                    window.speechSynthesis.speak(utter);
+                }
             } catch (_) {
                 advance();
             }
