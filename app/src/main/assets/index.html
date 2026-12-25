@@ -12494,7 +12494,7 @@ html, body {
     const voice = localStorage.getItem("organ_tts_voice") || "vi-VN-HoaiMyNeural";
     const url = TTS_BASE + "?voice=" + encodeURIComponent(voice) + "&text=" + encodeURIComponent(cleaned.slice(0, 800));
     const audio = new Audio(url);
-    audio.crossOrigin = "anonymous";
+    // no crossOrigin for file:// WebView
     currentAudio = audio;
     audio.onended = done;
     audio.onerror = done;
