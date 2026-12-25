@@ -12373,6 +12373,8 @@ html, body {
 </script>
 <!-- ORGAN_TOKEN_QUOTA_V1_END -->
 
+
+
 <!-- ORGAN_NATIVE_TTS_POLYFILL_START -->
 <script>
 (() => {
@@ -12398,7 +12400,24 @@ html, body {
     try { if (u && typeof u.onend === "function") u.onend(); } catch (_) {}
   };
 
-  window.speechSynthesis = {
+  const nativeSpeak = (utter) => {
+    if (!utter) return;
+    activeUtter = utter;
+    speaking = true;
+    const text = String(utter.text || "").trim();
+    const lang = String(utter.lang || "vi-VN");
+    const rate = Number(utter.rate || 1.0);
+    const pitch = Number(utter.pitch || 1.0);
+    if (!text) { window.__organTtsOnEnd(); return; }
+    try { window.OrganNativeTTS.speak(text, lang, rate, pitch); } catch (_) { window.__organTtsOnEnd(); }
+  };
+  const nativeStop = () => {
+    activeUtter = null;
+    speaking = false;
+    try { window.OrganNativeTTS.stop(); } catch (_) {}
+  };
+
+  const shim = {
     paused: false,
     pending: false,
     get speaking() {
@@ -12406,29 +12425,35 @@ html, body {
     },
     onvoiceschanged: null,
     getVoices() { return [fakeVoice]; },
-    speak(utter) {
-      if (!utter) return;
-      activeUtter = utter;
-      speaking = true;
-      const text = String(utter.text || "");
-      const lang = String(utter.lang || "vi-VN");
-      const rate = Number(utter.rate || 1.0);
-      const pitch = Number(utter.pitch || 1.0);
-      window.OrganNativeTTS.speak(text, lang, rate, pitch);
-    },
-    cancel() {
-      activeUtter = null;
-      speaking = false;
-      try { window.OrganNativeTTS.stop(); } catch (_) {}
-    },
-    pause() {
-      speaking = false;
-      try { window.OrganNativeTTS.stop(); } catch (_) {}
-    },
+    speak: nativeSpeak,
+    cancel: nativeStop,
+    pause: nativeStop,
     resume() {},
     addEventListener() {},
     removeEventListener() {},
   };
+
+  // Ép ghi đè cả prototype lẫn window (vượt khóa read-only của Android WebView)
+  try {
+    if (window.SpeechSynthesis && window.SpeechSynthesis.prototype) {
+      window.SpeechSynthesis.prototype.speak = nativeSpeak;
+      window.SpeechSynthesis.prototype.cancel = nativeStop;
+      window.SpeechSynthesis.prototype.pause = nativeStop;
+      window.SpeechSynthesis.prototype.resume = () => {};
+      window.SpeechSynthesis.prototype.getVoices = () => [fakeVoice];
+    }
+  } catch (_) {}
+  try {
+    Object.defineProperty(window, "speechSynthesis", {
+      get: () => shim,
+      configurable: true,
+    });
+  } catch (_) {
+    try { window.speechSynthesis = shim; } catch (__) {}
+  }
+
+  // Test nhanh lúc mở app? (không tự kêu, chỉ để gọi từ console/debug)
+  window.__organTestSpeak = (t) => nativeSpeak({ text: t || "Xin chào, organ đã có giọng nói rồi!", lang: "vi-VN", rate: 1.0, pitch: 1.0 });
 })();
 </script>
 <!-- ORGAN_NATIVE_TTS_POLYFILL_END -->
