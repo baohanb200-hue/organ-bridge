@@ -286,3 +286,24 @@ def chat_completions(req: ChatRequest):
             continue
 
     raise HTTPException(status_code=500, detail=f"Lỗi gọi Gemini: {last_err}")
+
+# ===== ORGAN NEURAL TTS (edge-tts MP3) =====
+@app.get("/v1/tts")
+async def organ_tts_endpoint(text: str = "", voice: str = "vi-VN-HoaiMyNeural"):
+    import re as _re
+    import edge_tts
+    from fastapi.responses import Response as _Resp, StreamingResponse as _SR
+    cleaned = _re.sub(r"[*_`#~]+", " ", text or "")
+    cleaned = _re.sub(r"\s+", " ", cleaned).strip()[:1200]
+    if not cleaned:
+        return _Resp(status_code=204)
+    allowed = {"vi-VN-HoaiMyNeural", "vi-VN-NamMinhNeural", "en-US-AriaNeural", "en-US-GuyNeural"}
+    if voice not in allowed:
+        voice = "vi-VN-HoaiMyNeural"
+    async def audio_stream():
+        comm = edge_tts.Communicate(cleaned, voice)
+        async for chunk in comm.stream():
+            if chunk["type"] == "audio":
+                yield chunk["data"]
+    return _SR(audio_stream(), media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
+

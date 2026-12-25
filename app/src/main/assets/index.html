@@ -9254,7 +9254,11 @@
                 if (window.speechSynthesis.paused) window.speechSynthesis.resume();
                 if (window.OrganNativeTTS && typeof window.OrganNativeTTS.speak === "function") {
                     window.__organTtsOnEnd = advance;
+                    if (window.__organPlayServerTts) {
+                    window.__organPlayServerTts(String(chunkText || utter.text || ""), advance);
+                } else {
                     window.OrganNativeTTS.speak(String(chunkText || utter.text || ""), String(utter.lang || "vi-VN"), Number(utter.rate || 1.0), Number(utter.pitch || 1.0));
+                }
                 } else {
                     window.speechSynthesis.speak(utter);
                 }
@@ -12462,5 +12466,52 @@ html, body {
 })();
 </script>
 <!-- ORGAN_NATIVE_TTS_POLYFILL_END -->
+
+<!-- ORGAN_SERVER_TTS_START -->
+<script>
+(() => {
+  let currentAudio = null;
+  const TTS_BASE = "https://organ-bridge.onrender.com/v1/tts";
+
+  window.__organStopServerTts = () => {
+    try {
+      if (currentAudio) {
+        currentAudio.pause();
+        currentAudio.src = "";
+        currentAudio = null;
+      }
+    } catch (_) {}
+  };
+
+  window.__organPlayServerTts = (text, onEnd) => {
+    const done = () => {
+      currentAudio = null;
+      try { if (typeof onEnd === "function") onEnd(); } catch (_) {}
+    };
+    const cleaned = String(text || "").replace(/[*_`#~]+/g, " ").replace(/\s+/g, " ").trim();
+    if (!cleaned) { done(); return; }
+    window.__organStopServerTts();
+    const voice = localStorage.getItem("organ_tts_voice") || "vi-VN-HoaiMyNeural";
+    const url = TTS_BASE + "?voice=" + encodeURIComponent(voice) + "&text=" + encodeURIComponent(cleaned.slice(0, 800));
+    const audio = new Audio(url);
+    audio.crossOrigin = "anonymous";
+    currentAudio = audio;
+    audio.onended = done;
+    audio.onerror = done;
+    const p = audio.play();
+    if (p && typeof p.catch === "function") p.catch(done);
+  };
+
+  // Gắn thẳng cancel/pause để bấm X hoặc ngắt lời là dừng tiếng ngay
+  if (window.speechSynthesis) {
+    const origCancel = window.speechSynthesis.cancel?.bind(window.speechSynthesis);
+    window.speechSynthesis.cancel = () => {
+      window.__organStopServerTts();
+      try { origCancel && origCancel(); } catch (_) {}
+    };
+  }
+})();
+</script>
+<!-- ORGAN_SERVER_TTS_END -->
 </body>
 </html>
