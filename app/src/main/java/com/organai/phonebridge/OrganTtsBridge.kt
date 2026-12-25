@@ -2,6 +2,7 @@ package com.organai.phonebridge
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.MediaPlayer
 import android.os.Bundle
 import android.widget.Toast
 import android.speech.tts.TextToSpeech
@@ -17,6 +18,7 @@ class OrganTtsBridge(
 ) : TextToSpeech.OnInitListener {
 
     private var tts: TextToSpeech? = TextToSpeech(context.applicationContext, this)
+    private var mediaPlayer: MediaPlayer? = null
     @Volatile private var ready: Boolean = false
     @Volatile private var speakingNow: Boolean = false
     private var pendingSpeak: (() -> Unit)? = null
@@ -117,6 +119,7 @@ class OrganTtsBridge(
     fun stop() {
         speakingNow = false
         webView.post {
+            stopMedia()
             try { tts?.stop() } catch (_: Throwable) {}
             webView.evaluateJavascript("window.__organTtsOnEnd && window.__organTtsOnEnd();", null)
         }
@@ -125,7 +128,61 @@ class OrganTtsBridge(
     @JavascriptInterface
     fun isSpeaking(): Boolean = speakingNow || (tts?.isSpeaking == true)
 
+    
+    @JavascriptInterface
+    fun playUrl(url: String?) {
+        val target = (url ?: "").trim()
+        if (target.isEmpty()) {
+            webView.post { webView.evaluateJavascript("window.__organTtsOnEnd && window.__organTtsOnEnd();", null) }
+            return
+        }
+        webView.post {
+            try {
+                stopMedia()
+                speakingNow = true
+                val mp = MediaPlayer().apply {
+                    setAudioAttributes(
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_MEDIA)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                            .build()
+                    )
+                    setDataSource(target)
+                    setOnPreparedListener {
+                        it.start()
+                        webView.post { webView.evaluateJavascript("window.__organTtsOnStart && window.__organTtsOnStart();", null) }
+                    }
+                    setOnCompletionListener {
+                        speakingNow = false
+                        stopMedia()
+                        webView.post { webView.evaluateJavascript("window.__organTtsOnEnd && window.__organTtsOnEnd();", null) }
+                    }
+                    setOnErrorListener { _, what, extra ->
+                        speakingNow = false
+                        stopMedia()
+                        Toast.makeText(context, "Lỗi phát MP3 ($what/$extra)", Toast.LENGTH_SHORT).show()
+                        webView.post { webView.evaluateJavascript("window.__organTtsOnEnd && window.__organTtsOnEnd();", null) }
+                        true
+                    }
+                    prepareAsync()
+                }
+                mediaPlayer = mp
+            } catch (e: Throwable) {
+                speakingNow = false
+                Toast.makeText(context, "Không phát được giọng: ${e.message}", Toast.LENGTH_SHORT).show()
+                webView.evaluateJavascript("window.__organTtsOnEnd && window.__organTtsOnEnd();", null)
+            }
+        }
+    }
+
+    private fun stopMedia() {
+        try { mediaPlayer?.stop() } catch (_: Throwable) {}
+        try { mediaPlayer?.release() } catch (_: Throwable) {}
+        mediaPlayer = null
+    }
+
     fun shutdown() {
+        stopMedia()
         try {
             tts?.stop()
             tts?.shutdown()

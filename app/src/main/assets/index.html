@@ -12467,49 +12467,36 @@ html, body {
 </script>
 <!-- ORGAN_NATIVE_TTS_POLYFILL_END -->
 
+
+
 <!-- ORGAN_SERVER_TTS_START -->
 <script>
 (() => {
   let currentAudio = null;
   const TTS_BASE = "https://organ-bridge.onrender.com/v1/tts";
-
   window.__organStopServerTts = () => {
-    try {
-      if (currentAudio) {
-        currentAudio.pause();
-        currentAudio.src = "";
-        currentAudio = null;
-      }
-    } catch (_) {}
+    try { if (window.OrganNativeTTS && window.OrganNativeTTS.stop) window.OrganNativeTTS.stop(); } catch (_) {}
+    try { if (currentAudio) { currentAudio.pause(); currentAudio.src = ""; currentAudio = null; } } catch (_) {}
   };
-
   window.__organPlayServerTts = (text, onEnd) => {
-    const done = () => {
-      currentAudio = null;
-      try { if (typeof onEnd === "function") onEnd(); } catch (_) {}
-    };
+    const done = () => { currentAudio = null; try { if (typeof onEnd === "function") onEnd(); } catch (_) {} };
     const cleaned = String(text || "").replace(/[*_`#~]+/g, " ").replace(/\s+/g, " ").trim();
     if (!cleaned) { done(); return; }
     window.__organStopServerTts();
     const voice = localStorage.getItem("organ_tts_voice") || "vi-VN-HoaiMyNeural";
     const url = TTS_BASE + "?voice=" + encodeURIComponent(voice) + "&text=" + encodeURIComponent(cleaned.slice(0, 800));
+    if (window.OrganNativeTTS && typeof window.OrganNativeTTS.playUrl === "function") {
+      window.__organTtsOnEnd = done;
+      window.OrganNativeTTS.playUrl(url);
+      return;
+    }
     const audio = new Audio(url);
-    // no crossOrigin for file:// WebView
     currentAudio = audio;
     audio.onended = done;
     audio.onerror = done;
     const p = audio.play();
     if (p && typeof p.catch === "function") p.catch(done);
   };
-
-  // Gắn thẳng cancel/pause để bấm X hoặc ngắt lời là dừng tiếng ngay
-  if (window.speechSynthesis) {
-    const origCancel = window.speechSynthesis.cancel?.bind(window.speechSynthesis);
-    window.speechSynthesis.cancel = () => {
-      window.__organStopServerTts();
-      try { origCancel && origCancel(); } catch (_) {}
-    };
-  }
 })();
 </script>
 <!-- ORGAN_SERVER_TTS_END -->
