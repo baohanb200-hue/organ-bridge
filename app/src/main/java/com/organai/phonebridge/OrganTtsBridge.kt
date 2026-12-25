@@ -1,0 +1,119 @@
+package com.organai.phonebridge
+
+import android.content.Context
+import android.os.Bundle
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import android.webkit.JavascriptInterface
+import android.webkit.WebView
+import java.util.Locale
+import java.util.UUID
+
+class OrganTtsBridge(
+    private val context: Context,
+    private val webView: WebView
+) : TextToSpeech.OnInitListener {
+
+    private var tts: TextToSpeech? = TextToSpeech(context.applicationContext, this)
+    @Volatile private var ready: Boolean = false
+    @Volatile private var speakingNow: Boolean = false
+    private var pendingSpeak: (() -> Unit)? = null
+
+    override fun onInit(status: Int) {
+        if (status == TextToSpeech.SUCCESS) {
+            ready = true
+            tts?.let { engine ->
+                val vi = Locale("vi", "VN")
+                val res = engine.setLanguage(vi)
+                if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+                    engine.language = Locale.getDefault()
+                }
+                engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                    override fun onStart(utteranceId: String?) {
+                        speakingNow = true
+                        webView.post {
+                            webView.evaluateJavascript("window.__organTtsOnStart && window.__organTtsOnStart();", null)
+                        }
+                    }
+
+                    override fun onDone(utteranceId: String?) {
+                        speakingNow = false
+                        webView.post {
+                            webView.evaluateJavascript("window.__organTtsOnEnd && window.__organTtsOnEnd();", null)
+                        }
+                    }
+
+                    @Deprecated("Deprecated in Java")
+                    override fun onError(utteranceId: String?) {
+                        speakingNow = false
+                        webView.post {
+                            webView.evaluateJavascript("window.__organTtsOnEnd && window.__organTtsOnEnd();", null)
+                        }
+                    }
+                })
+            }
+            pendingSpeak?.invoke()
+            pendingSpeak = null
+        }
+    }
+
+    @JavascriptInterface
+    fun speak(text: String?, lang: String?, rate: Float, pitch: Float) {
+        val cleaned = (text ?: "")
+            .replace(Regex("[*_`#~]+"), " ")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+        if (cleaned.isEmpty()) {
+            webView.post {
+                webView.evaluateJavascript("window.__organTtsOnEnd && window.__organTtsOnEnd();", null)
+            }
+            return
+        }
+
+        val runSpeak = {
+            tts?.let { engine ->
+                try {
+                    val targetLang = if (!lang.isNullOrBlank()) lang else "vi-VN"
+                    val parts = targetLang.replace("_", "-").split("-")
+                    val locale = if (parts.size >= 2) Locale(parts[0], parts[1]) else Locale(parts[0])
+                    val r = engine.setLanguage(locale)
+                    if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) {
+                        engine.setLanguage(Locale("vi", "VN"))
+                    }
+                } catch (_: Throwable) {}
+                engine.setSpeechRate(rate.coerceIn(0.6f, 2.0f))
+                engine.setPitch(pitch.coerceIn(0.6f, 1.8f))
+                val params = Bundle()
+                engine.speak(cleaned, TextToSpeech.QUEUE_FLUSH, params, UUID.randomUUID().toString())
+            }
+            Unit
+        }
+
+        if (ready) {
+            webView.post { runSpeak() }
+        } else {
+            pendingSpeak = { webView.post { runSpeak() } }
+        }
+    }
+
+    @JavascriptInterface
+    fun stop() {
+        speakingNow = false
+        webView.post {
+            try { tts?.stop() } catch (_: Throwable) {}
+            webView.evaluateJavascript("window.__organTtsOnEnd && window.__organTtsOnEnd();", null)
+        }
+    }
+
+    @JavascriptInterface
+    fun isSpeaking(): Boolean = speakingNow || (tts?.isSpeaking == true)
+
+    fun shutdown() {
+        try {
+            tts?.stop()
+            tts?.shutdown()
+        } catch (_: Throwable) {}
+        tts = null
+        ready = false
+    }
+}

@@ -12372,5 +12372,65 @@ html, body {
 })();
 </script>
 <!-- ORGAN_TOKEN_QUOTA_V1_END -->
+
+<!-- ORGAN_NATIVE_TTS_POLYFILL_START -->
+<script>
+(() => {
+  if (!window.OrganNativeTTS) return;
+  const fakeVoice = {
+    name: "Organ Tiếng Việt",
+    lang: "vi-VN",
+    voiceURI: "organ-vi-vn",
+    localService: true,
+    default: true,
+  };
+  let activeUtter = null;
+  let speaking = false;
+
+  window.__organTtsOnStart = () => {
+    speaking = true;
+    try { if (activeUtter && typeof activeUtter.onstart === "function") activeUtter.onstart(); } catch (_) {}
+  };
+  window.__organTtsOnEnd = () => {
+    speaking = false;
+    const u = activeUtter;
+    activeUtter = null;
+    try { if (u && typeof u.onend === "function") u.onend(); } catch (_) {}
+  };
+
+  window.speechSynthesis = {
+    paused: false,
+    pending: false,
+    get speaking() {
+      try { return speaking || window.OrganNativeTTS.isSpeaking(); } catch (_) { return speaking; }
+    },
+    onvoiceschanged: null,
+    getVoices() { return [fakeVoice]; },
+    speak(utter) {
+      if (!utter) return;
+      activeUtter = utter;
+      speaking = true;
+      const text = String(utter.text || "");
+      const lang = String(utter.lang || "vi-VN");
+      const rate = Number(utter.rate || 1.0);
+      const pitch = Number(utter.pitch || 1.0);
+      window.OrganNativeTTS.speak(text, lang, rate, pitch);
+    },
+    cancel() {
+      activeUtter = null;
+      speaking = false;
+      try { window.OrganNativeTTS.stop(); } catch (_) {}
+    },
+    pause() {
+      speaking = false;
+      try { window.OrganNativeTTS.stop(); } catch (_) {}
+    },
+    resume() {},
+    addEventListener() {},
+    removeEventListener() {},
+  };
+})();
+</script>
+<!-- ORGAN_NATIVE_TTS_POLYFILL_END -->
 </body>
 </html>

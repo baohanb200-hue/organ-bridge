@@ -37,6 +37,7 @@ import org.json.JSONObject
 class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
+    private var organTts: OrganTtsBridge? = null
     private lateinit var permBanner: LinearLayout
     private var fileUploadCallback: ValueCallback<Array<Uri>>? = null
     private var bannerDismissed = false
@@ -178,6 +179,8 @@ class MainActivity : AppCompatActivity() {
             }
 
             addJavascriptInterface(OrganBridgeJs(), "OrganAndroid")
+            organTts = OrganTtsBridge(this@MainActivity, this)
+            addJavascriptInterface(organTts!!, "OrganNativeTTS")
 
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(
@@ -429,5 +432,10 @@ class MainActivity : AppCompatActivity() {
             svc.stopFromApp()
             return true
         }
+    }
+
+    override fun onDestroy() {
+        organTts?.shutdown()
+        super.onDestroy()
     }
 }
