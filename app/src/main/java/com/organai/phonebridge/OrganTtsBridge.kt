@@ -1,7 +1,9 @@
 package com.organai.phonebridge
 
 import android.content.Context
+import android.media.AudioAttributes
 import android.os.Bundle
+import android.widget.Toast
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import android.webkit.JavascriptInterface
@@ -23,6 +25,12 @@ class OrganTtsBridge(
         if (status == TextToSpeech.SUCCESS) {
             ready = true
             tts?.let { engine ->
+                engine.setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build()
+                )
                 val vi = Locale("vi", "VN")
                 val res = engine.setLanguage(vi)
                 if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
@@ -54,6 +62,11 @@ class OrganTtsBridge(
             }
             pendingSpeak?.invoke()
             pendingSpeak = null
+        } else {
+            webView.post {
+                Toast.makeText(context, "TTS chưa sẵn sàng (status=$status). Hãy bật Dịch vụ giọng nói của Google.", Toast.LENGTH_LONG).show()
+                webView.evaluateJavascript("window.__organTtsOnEnd && window.__organTtsOnEnd();", null)
+            }
         }
     }
 
