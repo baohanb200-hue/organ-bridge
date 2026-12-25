@@ -47,7 +47,7 @@ def get_gemini_client() -> genai.Client:
     if not api_key:
         raise HTTPException(status_code=500, detail="Chưa cấu hình GEMINI_API_KEY trong Render Environment.")
     if _CLIENT is None or _CLIENT_KEY != api_key:
-        _CLIENT = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=10000))
+        _CLIENT = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=120000))
         _CLIENT_KEY = api_key
     return _CLIENT
 
@@ -152,9 +152,9 @@ def build_prompt_and_config(req: ChatRequest):
     prompt = "\n".join(lines) if lines else "Xin chào"
     config = types.GenerateContentConfig(
         system_instruction="\n\n".join(system_parts),
-        max_output_tokens=req.max_tokens or 1536,
+        max_output_tokens=min(max(256, int(req.max_tokens or 8192)), 8192),
         temperature=req.temperature if req.temperature is not None else 0.7,
-        thinking_config=types.ThinkingConfig(thinking_budget=0),
+        thinking_config=None,
     )
     return prompt, config, get_ordered_candidates(req.model)
 
