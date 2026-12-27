@@ -12564,5 +12564,80 @@ html, body {
 })();
 </script>
 <!-- ORGAN_KATEX_MATH_END -->
+
+<!-- ORGAN_UI_POLISH_START -->
+<style>
+  /* 1) Khóa nút tài khoản góc trên phải luôn gọn đúng 1 dòng, không bao giờ phình to */
+  header button, header a, .header button, .topbar button, .account-btn, .user-pill {
+    max-height: 38px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  .account-btn, .user-pill, [class*="account"], [class*="profile-pill"], [class*="user-badge"] {
+    max-width: 132px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  /* 2) Chống tràn công thức toán dài bên mép phải (vuốt ngang mượt) */
+  .katex-display {
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    -webkit-overflow-scrolling: touch !important;
+    padding: 8px 4px !important;
+  }
+  .katex {
+    max-width: 100% !important;
+  }
+</style>
+<script>
+(() => {
+  // Tự dọn tên tài khoản nếu lỡ dính đoạn lệnh dài (cd ~/, python3, EOF, git commit...)
+  const looksLikeCmd = (v) =>
+    typeof v === "string" &&
+    v.length > 24 &&
+    /(cd ~\/|python3|<< 'EOF'|render_api\.py|git commit|ORGAN_)/i.test(v);
+
+  function scrubStoredNames() {
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        const raw = localStorage.getItem(k);
+        if (!raw) continue;
+        if (looksLikeCmd(raw)) {
+          try {
+            const obj = JSON.parse(raw);
+            let changed = false;
+            for (const f of ["name", "displayName", "username", "email", "label"]) {
+              if (looksLikeCmd(obj[f])) {
+                obj[f] = "organ User";
+                changed = true;
+              }
+            }
+            if (changed) localStorage.setItem(k, JSON.stringify(obj));
+          } catch (_) {
+            localStorage.setItem(k, "organ User");
+          }
+        }
+      }
+    } catch (_) {}
+
+    // Cắt gọn text dài bất thường hiển thị trong nút tài khoản / tiêu đề cài đặt
+    document.querySelectorAll("header button, header a, .account-btn, .user-pill").forEach((el) => {
+      const txt = (el.textContent || "").trim();
+      if (looksLikeCmd(txt) || txt.length > 32) {
+        el.textContent = "organ User";
+      }
+    });
+  }
+
+  scrubStoredNames();
+  document.addEventListener("DOMContentLoaded", scrubStoredNames);
+  setTimeout(scrubStoredNames, 600);
+})();
+</script>
+<!-- ORGAN_UI_POLISH_END -->
 </body>
 </html>
