@@ -1,237 +1,179 @@
-<style id="organ-ui-polish-v3">
+<style id="organ-ui-polish-v4">
   :root {
     --o-bg: #08090c;
-    --o-bg-grad: radial-gradient(circle at 50% 34%, rgba(59,130,246,0.16) 0%, rgba(37,99,235,0.05) 32%, rgba(8,9,12,0) 68%);
-    --o-surface: rgba(20, 23, 29, 0.86);
-    --o-surface-solid: #14171d;
-    --o-surface-2: rgba(255, 255, 255, 0.07);
+    --o-surface: #14171d;
+    --o-surface-2: #1c2028;
     --o-text: #f3f4f6;
     --o-muted: #94a3b8;
     --o-border: rgba(255, 255, 255, 0.09);
     --o-accent: #3b82f6;
     --o-accent-2: #2563eb;
-    --o-accent-glow: rgba(59, 130, 246, 0.38);
-    --o-btn-bg: rgba(255, 255, 255, 0.07);
-    --o-shadow: 0 12px 36px rgba(0, 0, 0, 0.42);
+    --o-accent-soft: rgba(59, 130, 246, 0.14);
     --o-ease: cubic-bezier(0.22, 1, 0.36, 1);
   }
-
   html.light, body.light,
   html.light-mode, body.light-mode,
   html.theme-light, body.theme-light,
   html[data-theme="light"], body[data-theme="light"] {
     --o-bg: #f4f7fb;
-    --o-bg-grad: radial-gradient(circle at 50% 34%, rgba(59,130,246,0.14) 0%, rgba(96,165,250,0.06) 35%, rgba(244,247,251,0) 70%);
-    --o-surface: rgba(255, 255, 255, 0.88);
-    --o-surface-solid: #ffffff;
-    --o-surface-2: rgba(15, 23, 42, 0.05);
+    --o-surface: #ffffff;
+    --o-surface-2: #f1f5f9;
     --o-text: #0f172a;
     --o-muted: #64748b;
     --o-border: rgba(15, 23, 42, 0.09);
     --o-accent: #2563eb;
     --o-accent-2: #1d4ed8;
-    --o-accent-glow: rgba(37, 99, 235, 0.28);
-    --o-btn-bg: rgba(15, 23, 42, 0.05);
-    --o-shadow: 0 12px 32px rgba(15, 23, 42, 0.10);
+    --o-accent-soft: rgba(37, 99, 235, 0.10);
   }
 
-  /* ===== KEYFRAMES ===== */
-  @keyframes organFloat {
-    0%, 100% { transform: translateY(0px) scale(1); }
-    50% { transform: translateY(-7px) scale(1.03); }
+  @keyframes organFadeOnly {
+    from { opacity: 0; }
+    to { opacity: 1; }
   }
-  @keyframes organFadeUp {
-    from { opacity: 0; transform: translateY(14px); }
-    to { opacity: 1; transform: translateY(0); }
+  @keyframes organFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
   }
   @keyframes organMsgIn {
-    from { opacity: 0; transform: translateY(10px) scale(0.985); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
-  }
-  @keyframes organModalIn {
-    from { opacity: 0; transform: scale(0.94) translateY(12px); }
-    to { opacity: 1; transform: scale(1) translateY(0); }
-  }
-  @keyframes organPulseRing {
-    0% { box-shadow: 0 0 0 0 var(--o-accent-glow), 0 6px 20px var(--o-accent-glow); }
-    70% { box-shadow: 0 0 0 9px rgba(59,130,246,0), 0 6px 20px var(--o-accent-glow); }
-    100% { box-shadow: 0 0 0 0 rgba(59,130,246,0), 0 6px 20px var(--o-accent-glow); }
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
   }
 
-  /* ===== NỀN TOÀN APP & CHUYỂN MÀU MƯỢT ===== */
   html, body {
-    background-color: var(--o-bg) !important;
-    background-image: var(--o-bg-grad) !important;
+    background: var(--o-bg) !important;
     color: var(--o-text) !important;
-    transition: background-color 0.28s var(--o-ease), color 0.28s var(--o-ease) !important;
-  }
-  #app, .app, main, .main, .chat-wrap, .chat-area, .chat-container, .messages, .empty-state, .welcome, .welcome-screen {
-    background-color: transparent !important;
-    color: var(--o-text) !important;
-    transition: color 0.25s var(--o-ease) !important;
+    transition: background-color 0.25s var(--o-ease), color 0.25s var(--o-ease) !important;
   }
 
-  /* ===== HEADER KÍNH MỜ ===== */
+  /* HEADER GỌN SẠCH */
   header, .header, .topbar, .top-bar, .app-header {
-    background: var(--o-surface) !important;
-    backdrop-filter: blur(18px) saturate(160%) !important;
-    -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
+    background: var(--o-bg) !important;
     border-bottom: 1px solid var(--o-border) !important;
     color: var(--o-text) !important;
     display: flex !important;
     align-items: center !important;
     justify-content: space-between !important;
     padding: 10px 14px !important;
-    min-height: 56px !important;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.06) !important;
-    transition: background 0.28s var(--o-ease), border-color 0.28s var(--o-ease) !important;
+    min-height: 54px !important;
   }
-  header h1, header .title, header .brand, .topbar .title, .app-title, .brand-name {
-    color: var(--o-text) !important;
-    font-weight: 700 !important;
-    letter-spacing: -0.025em !important;
-  }
-
-  /* ===== NÚT BẤM & HIỆU ỨNG NHÚN ===== */
-  button {
-    transition: transform 0.16s var(--o-ease), background-color 0.2s var(--o-ease), box-shadow 0.22s var(--o-ease), opacity 0.2s ease !important;
-  }
-  button:active {
-    transform: scale(0.92) !important;
-  }
-  header button, .topbar button, .top-bar button, .menu-btn, #menuBtn, .organ-newchat-btn {
-    background: var(--o-btn-bg) !important;
+  header button, .topbar button, .menu-btn, #menuBtn, .organ-newchat-btn {
+    background: var(--o-surface-2) !important;
     color: var(--o-text) !important;
     border: 1px solid var(--o-border) !important;
-    border-radius: 13px !important;
-    width: 39px !important;
-    height: 39px !important;
+    border-radius: 12px !important;
+    width: 38px !important;
+    height: 38px !important;
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
     padding: 0 !important;
-    box-shadow: none !important;
   }
-  header button svg, .topbar button svg, .menu-btn svg, #menuBtn svg, .organ-newchat-btn svg {
+  header button svg, .menu-btn svg, #menuBtn svg, .organ-newchat-btn svg {
     color: var(--o-text) !important;
     stroke: var(--o-text) !important;
     fill: none !important;
   }
-  header button .bar, .menu-btn span, #menuBtn span {
-    background-color: var(--o-text) !important;
-  }
-  .organ-newchat-btn {
-    margin-left: auto !important;
-    flex-shrink: 0 !important;
-    cursor: pointer !important;
-  }
+  .organ-newchat-btn { margin-left: auto !important; flex-shrink: 0 !important; }
 
-  /* ===== MÀN HÌNH CHÀO + LOGO BAY LƠ LỬNG ===== */
-  .welcome img, .welcome svg, .empty-state img, .empty-state svg, .hero-logo, .welcome-logo {
+  button {
+    transition: transform 0.14s var(--o-ease), background-color 0.2s ease, opacity 0.2s ease !important;
+  }
+  button:active { transform: scale(0.93) !important; }
+
+  /* LOGO LƠ LỬNG NHẸ */
+  .welcome img, .welcome svg, .empty-state img, .empty-state svg {
     animation: organFloat 3.8s ease-in-out infinite !important;
-    filter: drop-shadow(0 12px 26px rgba(59, 130, 246, 0.35)) !important;
+    filter: drop-shadow(0 10px 24px rgba(59, 130, 246, 0.30)) !important;
   }
-  .welcome h1, .welcome h2, .welcome-title, .empty-state h1, .empty-state h2, .hero-title {
-    color: var(--o-text) !important;
-    font-weight: 700 !important;
-    letter-spacing: -0.025em !important;
-    animation: organFadeUp 0.55s var(--o-ease) both !important;
-  }
-  .welcome p, .welcome-sub, .empty-state p, .hero-sub {
-    color: var(--o-muted) !important;
-    animation: organFadeUp 0.7s var(--o-ease) both !important;
+  .msg, .message, .chat-msg, .bubble {
+    animation: organMsgIn 0.28s var(--o-ease) both !important;
   }
 
-  /* ===== TIN NHẮN MỚI TRƯỢT ÊM ===== */
-  .msg, .message, .chat-msg, .bubble, .message-row {
-    animation: organMsgIn 0.32s var(--o-ease) both !important;
+  /* SỬA LỖI LỆCH POPUP ĐĂNG NHẬP (9906.jpg): KHÔNG DÙNG TRANSFORM ĐÈ! */
+  .modal-backdrop, .auth-overlay, #authModal, .modal-overlay {
+    backdrop-filter: blur(8px) !important;
+    -webkit-backdrop-filter: blur(8px) !important;
+    animation: organFadeOnly 0.2s ease both !important;
   }
-
-  /* ===== KHUNG NHẬP KÍNH MỜ NỔI KHỐI ===== */
-  .bottom-bar, .composer-wrap, .input-wrap, .composer-area {
-    background: transparent !important;
-    border-top: none !important;
-    padding-bottom: max(10px, env(safe-area-inset-bottom)) !important;
-  }
-  .composer, .input-box, .chat-input-box {
+  .modal-card, .auth-card, .auth-modal, .dialog-card, .modal-content {
     background: var(--o-surface) !important;
-    backdrop-filter: blur(20px) saturate(160%) !important;
-    -webkit-backdrop-filter: blur(20px) saturate(160%) !important;
+    color: var(--o-text) !important;
     border: 1px solid var(--o-border) !important;
     border-radius: 26px !important;
-    box-shadow: var(--o-shadow) !important;
-    color: var(--o-text) !important;
-    transition: border-color 0.25s var(--o-ease), box-shadow 0.25s var(--o-ease), background 0.25s var(--o-ease) !important;
+    box-shadow: 0 22px 56px rgba(0, 0, 0, 0.45) !important;
+    max-width: min(92vw, 390px) !important;
+    width: calc(100% - 28px) !important;
+    margin: 0 auto !important;
+    left: 0 !important;
+    right: 0 !important;
+    animation: organFadeOnly 0.22s ease both !important;
+  }
+  .modal-card a, .auth-card a, .auth-modal a, .auth-switch, .auth-link,
+  [onclick*="switchAuth"], [onclick*="toggleAuth"] {
+    color: var(--o-accent) !important;
+    font-weight: 600 !important;
+  }
+  .btn-primary, .auth-submit {
+    background: linear-gradient(135deg, var(--o-accent) 0%, var(--o-accent-2) 100%) !important;
+    color: #fff !important;
+    border: none !important;
+  }
+
+  /* THANH NHẬP KIỂU VIÊN NANG CLAUDE (9914.jpg) */
+  .composer, .input-box, .chat-input-box {
+    background: var(--o-surface) !important;
+    border: 1px solid var(--o-border) !important;
+    border-radius: 28px !important;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22) !important;
+    padding: 8px 10px !important;
+    transition: border-color 0.22s ease, box-shadow 0.22s ease !important;
   }
   .composer:focus-within, .input-box:focus-within, .chat-input-box:focus-within {
     border-color: rgba(59, 130, 246, 0.55) !important;
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.16), var(--o-shadow) !important;
+    box-shadow: 0 0 0 3px var(--o-accent-soft), 0 10px 30px rgba(0, 0, 0, 0.22) !important;
   }
-  textarea, input[type="text"], input[type="password"], input[type="email"] {
-    color: var(--o-text) !important;
+  .send-btn, .voice-btn {
+    border-radius: 999px !important;
+    background: #f3f4f6 !important;
+    color: #0b0c0e !important;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.2) !important;
   }
-  textarea::placeholder, input::placeholder {
-    color: var(--o-muted) !important;
-  }
-
-  /* ===== NÚT CHÍNH GRADIENT XANH + QUẦNG SÁNG ===== */
-  .btn-primary, .auth-submit, .send-btn, .voice-btn, button[type="submit"] {
-    background: linear-gradient(135deg, var(--o-accent) 0%, var(--o-accent-2) 100%) !important;
+  html.light .send-btn, html.light .voice-btn,
+  body.light .send-btn, body.light .voice-btn {
+    background: #0f172a !important;
     color: #ffffff !important;
-    border: none !important;
-    box-shadow: 0 6px 20px var(--o-accent-glow) !important;
-  }
-  .voice-btn, .send-btn {
-    animation: organPulseRing 2.6s ease-in-out infinite !important;
   }
 
-  /* ===== DRAWER TRÁI ===== */
+  /* DRAWER KIỂU PERPLEXITY (9909.jpg) */
   .sidebar, .drawer, #sidebar, #drawer, .history-drawer {
-    background: var(--o-surface) !important;
-    backdrop-filter: blur(22px) saturate(160%) !important;
-    -webkit-backdrop-filter: blur(22px) saturate(160%) !important;
+    background: #101216 !important;
     color: var(--o-text) !important;
     border-right: 1px solid var(--o-border) !important;
-    box-shadow: 12px 0 40px rgba(0, 0, 0, 0.28) !important;
-    transition: transform 0.3s var(--o-ease), background 0.25s var(--o-ease) !important;
   }
-  .sidebar input, .drawer input, #sidebar input {
-    background: var(--o-surface-2) !important;
-    color: var(--o-text) !important;
-    border: 1px solid var(--o-border) !important;
-    border-radius: 999px !important;
+  html.light .sidebar, html.light .drawer,
+  body.light .sidebar, body.light .drawer {
+    background: #ffffff !important;
   }
-
-  /* ===== MODAL ĐĂNG NHẬP / ĐĂNG KÝ ===== */
-  .modal-backdrop, .overlay, .auth-overlay {
-    backdrop-filter: blur(8px) !important;
-    -webkit-backdrop-filter: blur(8px) !important;
-    transition: opacity 0.24s ease !important;
+  .organ-drawer-newpill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 16px;
+    border-radius: 999px;
+    background: rgba(59, 130, 246, 0.18);
+    color: #60a5fa;
+    border: 1px solid rgba(59, 130, 246, 0.35);
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+    margin-left: auto;
   }
-  .modal-card, .auth-card, .auth-modal, .dialog-card, .modal-content {
-    background: var(--o-surface-solid) !important;
-    color: var(--o-text) !important;
-    border: 1px solid var(--o-border) !important;
-    border-radius: 26px !important;
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.42) !important;
-    animation: organModalIn 0.28s var(--o-ease) both !important;
-  }
-  .modal-card input, .auth-card input, .auth-modal input {
-    background: var(--o-surface-2) !important;
-    border: 1px solid var(--o-border) !important;
-    border-radius: 14px !important;
-    color: var(--o-text) !important;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
-  }
-  .modal-card input:focus, .auth-card input:focus, .auth-modal input:focus {
-    border-color: var(--o-accent) !important;
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18) !important;
-    outline: none !important;
-  }
-  .modal-card a, .auth-card a, .auth-modal a, .auth-switch, .auth-link,
-  button.link, [onclick*="switchAuth"], [onclick*="toggleAuth"] {
-    color: var(--o-accent) !important;
-    font-weight: 600 !important;
+  .organ-model-desc {
+    display: block;
+    font-size: 12.5px;
+    color: var(--o-muted);
+    margin-top: 2px;
+    font-weight: 400;
   }
 </style>
 <!DOCTYPE html>
@@ -3692,26 +3634,26 @@
     <div class="model-modal" id="modelModal">
         <div class="model-modal-header">
             <button type="button" class="close-btn" onclick="closeModelModal()"><i class="fa-solid fa-xmark"></i></button>
-            <div class="model-modal-title">Chọn chế độ xử lý</div>
+            <div class="model-modal-title">Mô hình</div>
             <div style="width:24px;"></div>
         </div>
         <div class="model-item active" id="modelItemAuto" onclick="selectModel('Tự động', 'auto')">
             <div>
-                <div class="model-item-title">organ 1.5 lite · Tự động</div>
+                <div class="model-item-title">Sonnet</div>
                 <div class="model-item-desc">Tự động điều phối sang AI viết code mạnh nhất khi phát hiện yêu cầu lập trình</div>
             </div>
             <div class="model-item-check"><i class="fa-solid fa-check"></i></div>
         </div>
-        <div class="model-item" id="modelItemCoder" onclick="selectModel('Ultra-Code Pro', 'coder')">
+        <div class="model-item" id="modelItemCoder" onclick="selectModel('Fable', 'coder')">
             <div>
-                <div class="model-item-title">Ultra-Code Pro</div>
+                <div class="model-item-title">Fable</div>
                 <div class="model-item-desc">Ưu tiên chất lượng mã nguồn cao, tối ưu HTML/CSS/JS và game</div>
             </div>
             <div class="model-item-check"><i class="fa-solid fa-check"></i></div>
         </div>
-        <div class="model-item" id="modelItemArchitect" onclick="selectModel('Architect 2-Pass', 'architect')">
+        <div class="model-item" id="modelItemArchitect" onclick="selectModel('Haiku', 'architect')">
             <div>
-                <div class="model-item-title">Architect 2-Pass</div>
+                <div class="model-item-title">Haiku</div>
                 <div class="model-item-desc">Kiến trúc chuyên sâu, tự kiểm thử sandbox và sửa lỗi tự động</div>
             </div>
             <div class="model-item-check"><i class="fa-solid fa-check"></i></div>
@@ -4104,7 +4046,7 @@
                 <button type="button" class="remove-file-btn" onclick="removeAttachedFile()"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <button type="button" class="task-inline-add" id="taskInlineAddBtn" style="display:none;" onclick="openAttachSheet(event)" aria-label="Đính kèm"><i class="fa-solid fa-plus"></i></button>
-            <textarea id="chatInput" class="chat-input" rows="1" placeholder="Hỏi organ bất cứ điều gì... (gõ / để xem lệnh)" oninput="autoResizeTextarea(this); updateSendButtonState(); handleSlashCommandInput(this);" onkeydown="handleKeyDown(event)"></textarea>
+            <textarea id="chatInput" class="chat-input" rows="1" placeholder="Hỏi organ (gõ / để xem lệnh)" oninput="autoResizeTextarea(this); updateSendButtonState(); handleSlashCommandInput(this);" onkeydown="handleKeyDown(event)"></textarea>
             <div class="claude-toolbar">
                 <div class="claude-toolbar-left">
                     <button type="button" class="claude-add-btn" onclick="openAttachSheet(event)"><i class="fa-solid fa-plus"></i></button>
@@ -4232,7 +4174,7 @@
                 if (q.count < 20) {
                     input.placeholder = isTask
                         ? "Mô tả nhiệm vụ..."
-                        : "Hỏi organ bất cứ điều gì...";
+                        : "Hỏi organ";
                 }
             }
 
@@ -4468,7 +4410,7 @@
                     ? "Hết lượt hôm nay (chờ " + formatRemaining24h(q.windowStart) + ")..."
                     : (currentWorkspaceMode === "task"
                         ? "Mô tả nhiệm vụ..."
-                        : "Hỏi organ bất cứ điều gì...");
+                        : "Hỏi organ");
             }
             if (badge) badge.textContent = currentWorkspaceMode === "task" ? "Nhiệm vụ" : "Chat";
             if (sendBtn) sendBtn.style.opacity = (left <= 0 && !isGenerating) ? "0.55" : "1";
@@ -5078,9 +5020,9 @@
 
         function toggleUltraCodeQuick() {
             if (currentSelectedModel === "auto") {
-                selectModel("Ultra-Code Pro", "coder");
+                selectModel("Fable", "coder");
             } else if (currentSelectedModel === "coder") {
-                selectModel("Architect 2-Pass", "architect");
+                selectModel("Haiku", "architect");
             } else {
                 selectModel("Tự động", "auto");
             }
@@ -12442,7 +12384,7 @@ html, body {
   function setInputLocked(locked, q) {
     const inp = getInputEl();
     if (!inp) return;
-    const origPh = inp.getAttribute("data-organ-orig-ph") || inp.getAttribute("placeholder") || "Hỏi organ bất cứ điều gì...";
+    const origPh = inp.getAttribute("data-organ-orig-ph") || inp.getAttribute("placeholder") || "Hỏi organ";
     if (!inp.getAttribute("data-organ-orig-ph")) inp.setAttribute("data-organ-orig-ph", origPh);
 
     if (locked) {
@@ -13414,54 +13356,51 @@ html, body {
 </script>
 <!-- ORGAN_ECHO_LIVE_END -->
 
-<script id="organ-ui-polish-js-v3">
+<script id="organ-ui-polish-js-v4">
 (function () {
   var BAD_RE = /(cd ~\/organ-bridge|python3\s*-\s*<<|git commit|git push|EOF\s*$)/i;
+  var MODEL_META = {
+    "Fable": "Dành cho thử thách khó nhất & suy luận sâu",
+    "Sonnet": "Hiệu quả nhất cho tác vụ hằng ngày",
+    "Haiku": "Nhanh nhất cho câu trả lời tức thì"
+  };
 
-  function cleanOnce() {
+  function runOnce() {
+    // 1. Dọn tài khoản dính lệnh Termux nếu còn sót
     try {
       for (var i = localStorage.length - 1; i >= 0; i--) {
         var k = localStorage.key(i);
         var v = localStorage.getItem(k) || "";
-        if (BAD_RE.test(v)) {
-          if (/^\{/.test(v.trim())) {
-            try {
-              var obj = JSON.parse(v);
-              ["name", "username", "displayName", "email", "user"].forEach(function (f) {
-                if (typeof obj[f] === "string" && BAD_RE.test(obj[f])) obj[f] = "";
-              });
-              localStorage.setItem(k, JSON.stringify(obj));
-            } catch (_) { localStorage.removeItem(k); }
-          } else {
-            localStorage.removeItem(k);
-          }
-        }
+        if (BAD_RE.test(v)) localStorage.removeItem(k);
       }
     } catch (_) {}
 
-    document.querySelectorAll(".account-name, .user-name, .profile-name, .drawer-user, #userName, #accountName").forEach(function (el) {
-      if (BAD_RE.test(el.textContent || "")) el.textContent = "Tài khoản organ";
-    });
-    document.querySelectorAll("p, div, span").forEach(function (el) {
-      if (el.children.length === 0 && (el.textContent || "").indexOf("popup trực tiếp, không điều hướng trang trắng") !== -1) {
-        el.textContent = "Đăng nhập để đồng bộ lịch sử trò chuyện và cài đặt.";
+    // 2. Thêm dòng mô tả cho 3 thẻ Mô hình (Fable / Sonnet / Haiku)
+    document.querySelectorAll("button, div, li").forEach(function (el) {
+      if (el.children.length <= 2) {
+        var txt = (el.textContent || "").trim();
+        Object.keys(MODEL_META).forEach(function (name) {
+          if (txt === name && !el.querySelector(".organ-model-desc")) {
+            var span = document.createElement("span");
+            span.className = "organ-model-desc";
+            span.textContent = MODEL_META[name];
+            el.appendChild(span);
+          }
+        });
       }
     });
 
+    // 3. Thêm nút [📝] trên header nếu chưa có
     var header = document.querySelector("header, .header, .topbar, .top-bar, .app-header");
     if (header && !header.querySelector(".organ-newchat-btn")) {
       var btn = document.createElement("button");
       btn.type = "button";
       btn.className = "organ-newchat-btn";
       btn.title = "Trò chuyện mới";
-      btn.setAttribute("aria-label", "Trò chuyện mới");
       btn.innerHTML = '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>';
       btn.addEventListener("click", function () {
         if (typeof window.newChat === "function") return window.newChat();
         if (typeof window.startNewChat === "function") return window.startNewChat();
-        if (typeof window.createNewChat === "function") return window.createNewChat();
-        var existing = document.querySelector('[data-action="new-chat"], #newChatBtn, .new-chat-btn');
-        if (existing && existing !== btn) return existing.click();
         var msgs = document.querySelector("#messages, .messages, .chat-messages");
         if (msgs) msgs.innerHTML = "";
         var input = document.querySelector("textarea, #userInput, .chat-input");
@@ -13469,12 +13408,19 @@ html, body {
       });
       header.appendChild(btn);
     }
+
+    // 4. Sửa câu mô tả đăng nhập nếu render động
+    document.querySelectorAll("p, div, span").forEach(function (el) {
+      if (el.children.length === 0 && (el.textContent || "").indexOf("popup trực tiếp") !== -1) {
+        el.textContent = "Đăng nhập để đồng bộ lịch sử trò chuyện và cài đặt.";
+      }
+    });
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", cleanOnce);
+    document.addEventListener("DOMContentLoaded", runOnce);
   } else {
-    setTimeout(cleanOnce, 100);
+    setTimeout(runOnce, 120);
   }
 })();
 </script>
