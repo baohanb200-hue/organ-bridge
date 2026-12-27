@@ -419,6 +419,16 @@ async def organ_tts_endpoint(text: str = "", voice: str = "vi-VN-HoaiMyNeural"):
     cleaned = _re.sub(r"\s+", " ", cleaned).strip()[:1200]
     if not cleaned:
         return _Resp(status_code=204)
+    if voice == "google":
+        import urllib.parse, urllib.request
+        g_url = (
+            "https://translate.google.com/translate_tts?ie=UTF-8&tl=vi&client=tw-ob&q="
+            + urllib.parse.quote(cleaned[:200])
+        )
+        req_g = urllib.request.Request(g_url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req_g, timeout=15) as r:
+            audio_bytes = r.read()
+        return _Resp(content=audio_bytes, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
     allowed = {"vi-VN-HoaiMyNeural", "vi-VN-NamMinhNeural", "en-US-AriaNeural", "en-US-GuyNeural"}
     if voice not in allowed:
         voice = "vi-VN-HoaiMyNeural"
