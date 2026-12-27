@@ -13836,5 +13836,95 @@ html, body {
   }, true);
 })();
 </script>
+
+<script id="organ-otp-wire-js">
+(function () {
+  var API_BASE = "https://organ-bridge.onrender.com";
+
+  function sendRealOtp(email, statusEl) {
+    if (statusEl) statusEl.textContent = "Đang gửi mã 6 số tới hộp thư...";
+    fetch(API_BASE + "/v1/auth/send-otp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email })
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d.ok) {
+          if (statusEl) statusEl.textContent = "Đã gửi mã 6 số! Hãy kiểm tra Gmail (cả mục Thư rác).";
+        } else {
+          if (statusEl) statusEl.textContent = d.error || "Chưa gửi được email.";
+        }
+      })
+      .catch(function () {
+        if (statusEl) statusEl.textContent = "Không kết nối được server Render.";
+      });
+  }
+
+  function verifyRealOtp(email, code, statusEl) {
+    if (statusEl) statusEl.textContent = "Đang xác minh mã...";
+    fetch(API_BASE + "/v1/auth/verify-otp", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email, code: code })
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d.ok) {
+          try {
+            localStorage.setItem("organ_user", JSON.stringify({ email: d.email, name: d.name, provider: "email" }));
+          } catch (_) {}
+          var ov = document.getElementById("organClaudeAuth");
+          if (ov) ov.classList.remove("open");
+          location.reload();
+        } else {
+          if (statusEl) statusEl.textContent = d.error || "Mã chưa đúng, thử lại nhé.";
+        }
+      })
+      .catch(function () {
+        if (statusEl) statusEl.textContent = "Lỗi kết nối khi xác minh mã.";
+      });
+  }
+
+  function attach() {
+    var arrow = document.getElementById("ocaArrowBtn");
+    var resend = document.getElementById("ocaResendBtn");
+    var emailInp = document.getElementById("ocaEmailInput");
+    var otpStep = document.getElementById("ocaStepOtp");
+    if (!arrow || !emailInp || !otpStep) return setTimeout(attach, 400);
+
+    var statusEl = document.getElementById("ocaOtpStatus");
+    if (!statusEl) {
+      statusEl = document.createElement("p");
+      statusEl.id = "ocaOtpStatus";
+      statusEl.style.cssText = "text-align:center;font-size:13.5px;color:#60a5fa;margin:0 0 12px;min-height:18px;";
+      var row = otpStep.querySelector(".oca-otp-row");
+      if (row) row.insertAdjacentElement("afterend", statusEl);
+    }
+
+    arrow.addEventListener("click", function () {
+      var em = emailInp.value.trim();
+      if (em.indexOf("@") !== -1) sendRealOtp(em, statusEl);
+    });
+    if (resend) {
+      resend.addEventListener("click", function () {
+        var em = emailInp.value.trim();
+        if (em.indexOf("@") !== -1) sendRealOtp(em, statusEl);
+      });
+    }
+
+    var boxes = otpStep.querySelectorAll(".oca-otp-box");
+    boxes.forEach(function (box) {
+      box.addEventListener("input", function () {
+        var code = Array.prototype.map.call(boxes, function (b) { return b.value; }).join("");
+        if (code.length === 6) verifyRealOtp(emailInp.value.trim(), code, statusEl);
+      });
+    });
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", attach);
+  else setTimeout(attach, 300);
+})();
+</script>
 </body>
 </html>

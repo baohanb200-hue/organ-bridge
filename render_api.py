@@ -439,3 +439,72 @@ async def organ_tts_endpoint(text: str = "", voice: str = "vi-VN-HoaiMyNeural"):
                 yield chunk["data"]
     return _SR(audio_stream(), media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
 
+# === ORGAN_EMAIL_OTP_START ===
+import os, time, random, smtplib
+from email.mime.text import MIMEText
+from email.mime.multipart import MIMEMultipart
+from pydantic import BaseModel as _OtpBaseModel
+
+_OTP_STORE = {}  # {email: {"code": "123456", "exp": ts}}
+
+class _OtpSendReq(_OtpBaseModel):
+    email: str
+
+class _OtpVerifyReq(_OtpBaseModel):
+    email: str
+    code: str
+
+def _send_otp_email(to_email: str, code: str):
+    smtp_user = os.getenv("SMTP_USER", "").strip()
+    smtp_pass = os.getenv("SMTP_PASS", "").strip()
+    if not smtp_user or not smtp_pass:
+        raise RuntimeError("Chưa cấu hình SMTP_USER / SMTP_PASS trên Render.")
+
+    msg = MIMEMultipart("alternative")
+    msg["Subject"] = f"Mã đăng nhập organ của bạn: {code}"
+    msg["From"] = f"organ AI <{smtp_user}>"
+    msg["To"] = to_email
+
+    html = f"""
+    <div style="background:#141413;color:#f5f5f3;font-family:Arial,sans-serif;padding:32px;border-radius:16px;max-width:460px;margin:auto;text-align:center;">
+      <h2 style="margin:0 0 12px;font-family:Georgia,serif;">Sign in to organ</h2>
+      <p style="color:#b4b4ae;font-size:15px;margin:0 0 22px;">Nhập mã 6 số dưới đây vào ứng dụng organ (hết hạn sau 10 phút):</p>
+      <div style="font-size:34px;font-weight:700;letter-spacing:8px;background:#232321;padding:14px 20px;border-radius:12px;display:inline-block;color:#60a5fa;">{code}</div>
+      <p style="color:#8b8b85;font-size:12px;margin-top:24px;">Nếu bạn không yêu cầu đăng nhập, hãy bỏ qua email này.</p>
+    </div>
+    """
+    msg.attach(MIMEText(f"Ma dang nhap organ cua ban la: {code} (het han sau 10 phut).", "plain", "utf-8"))
+    msg.attach(MIMEText(html, "html", "utf-8"))
+
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=15) as server:
+        server.login(smtp_user, smtp_pass)
+        server.sendmail(smtp_user, [to_email], msg.as_string())
+
+@app.post("/v1/auth/send-otp")
+def auth_send_otp(req: _OtpSendReq):
+    email = (req.email or "").strip().lower()
+    if "@" not in email or "." not in email:
+        return {"ok": False, "error": "Email không hợp lệ."}
+    code = f"{random.randint(0, 999999):06d}"
+    _OTP_STORE[email] = {"code": code, "exp": time.time() + 600}
+    try:
+        _send_otp_email(email, code)
+        return {"ok": True, "message": "Đã gửi mã 6 số tới hộp thư của bạn."}
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+
+@app.post("/v1/auth/verify-otp")
+def auth_verify_otp(req: _OtpVerifyReq):
+    email = (req.email or "").strip().lower()
+    code = (req.code or "").strip()
+    rec = _OTP_STORE.get(email)
+    if not rec:
+        return {"ok": False, "error": "Chưa có mã hoặc mã đã hết hạn."}
+    if time.time() > rec["exp"]:
+        _OTP_STORE.pop(email, None)
+        return {"ok": False, "error": "Mã đã hết hạn (quá 10 phút)."}
+    if rec["code"] != code:
+        return {"ok": False, "error": "Mã xác minh chưa đúng."}
+    _OTP_STORE.pop(email, None)
+    return {"ok": True, "email": email, "name": email.split("@")[0]}
+# === ORGAN_EMAIL_OTP_END ===
