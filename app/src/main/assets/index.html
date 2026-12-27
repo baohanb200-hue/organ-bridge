@@ -1,3 +1,239 @@
+<style id="organ-ui-polish-v3">
+  :root {
+    --o-bg: #08090c;
+    --o-bg-grad: radial-gradient(circle at 50% 34%, rgba(59,130,246,0.16) 0%, rgba(37,99,235,0.05) 32%, rgba(8,9,12,0) 68%);
+    --o-surface: rgba(20, 23, 29, 0.86);
+    --o-surface-solid: #14171d;
+    --o-surface-2: rgba(255, 255, 255, 0.07);
+    --o-text: #f3f4f6;
+    --o-muted: #94a3b8;
+    --o-border: rgba(255, 255, 255, 0.09);
+    --o-accent: #3b82f6;
+    --o-accent-2: #2563eb;
+    --o-accent-glow: rgba(59, 130, 246, 0.38);
+    --o-btn-bg: rgba(255, 255, 255, 0.07);
+    --o-shadow: 0 12px 36px rgba(0, 0, 0, 0.42);
+    --o-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  html.light, body.light,
+  html.light-mode, body.light-mode,
+  html.theme-light, body.theme-light,
+  html[data-theme="light"], body[data-theme="light"] {
+    --o-bg: #f4f7fb;
+    --o-bg-grad: radial-gradient(circle at 50% 34%, rgba(59,130,246,0.14) 0%, rgba(96,165,250,0.06) 35%, rgba(244,247,251,0) 70%);
+    --o-surface: rgba(255, 255, 255, 0.88);
+    --o-surface-solid: #ffffff;
+    --o-surface-2: rgba(15, 23, 42, 0.05);
+    --o-text: #0f172a;
+    --o-muted: #64748b;
+    --o-border: rgba(15, 23, 42, 0.09);
+    --o-accent: #2563eb;
+    --o-accent-2: #1d4ed8;
+    --o-accent-glow: rgba(37, 99, 235, 0.28);
+    --o-btn-bg: rgba(15, 23, 42, 0.05);
+    --o-shadow: 0 12px 32px rgba(15, 23, 42, 0.10);
+  }
+
+  /* ===== KEYFRAMES ===== */
+  @keyframes organFloat {
+    0%, 100% { transform: translateY(0px) scale(1); }
+    50% { transform: translateY(-7px) scale(1.03); }
+  }
+  @keyframes organFadeUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes organMsgIn {
+    from { opacity: 0; transform: translateY(10px) scale(0.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes organModalIn {
+    from { opacity: 0; transform: scale(0.94) translateY(12px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  @keyframes organPulseRing {
+    0% { box-shadow: 0 0 0 0 var(--o-accent-glow), 0 6px 20px var(--o-accent-glow); }
+    70% { box-shadow: 0 0 0 9px rgba(59,130,246,0), 0 6px 20px var(--o-accent-glow); }
+    100% { box-shadow: 0 0 0 0 rgba(59,130,246,0), 0 6px 20px var(--o-accent-glow); }
+  }
+
+  /* ===== NỀN TOÀN APP & CHUYỂN MÀU MƯỢT ===== */
+  html, body {
+    background-color: var(--o-bg) !important;
+    background-image: var(--o-bg-grad) !important;
+    color: var(--o-text) !important;
+    transition: background-color 0.28s var(--o-ease), color 0.28s var(--o-ease) !important;
+  }
+  #app, .app, main, .main, .chat-wrap, .chat-area, .chat-container, .messages, .empty-state, .welcome, .welcome-screen {
+    background-color: transparent !important;
+    color: var(--o-text) !important;
+    transition: color 0.25s var(--o-ease) !important;
+  }
+
+  /* ===== HEADER KÍNH MỜ ===== */
+  header, .header, .topbar, .top-bar, .app-header {
+    background: var(--o-surface) !important;
+    backdrop-filter: blur(18px) saturate(160%) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
+    border-bottom: 1px solid var(--o-border) !important;
+    color: var(--o-text) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    padding: 10px 14px !important;
+    min-height: 56px !important;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.06) !important;
+    transition: background 0.28s var(--o-ease), border-color 0.28s var(--o-ease) !important;
+  }
+  header h1, header .title, header .brand, .topbar .title, .app-title, .brand-name {
+    color: var(--o-text) !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.025em !important;
+  }
+
+  /* ===== NÚT BẤM & HIỆU ỨNG NHÚN ===== */
+  button {
+    transition: transform 0.16s var(--o-ease), background-color 0.2s var(--o-ease), box-shadow 0.22s var(--o-ease), opacity 0.2s ease !important;
+  }
+  button:active {
+    transform: scale(0.92) !important;
+  }
+  header button, .topbar button, .top-bar button, .menu-btn, #menuBtn, .organ-newchat-btn {
+    background: var(--o-btn-bg) !important;
+    color: var(--o-text) !important;
+    border: 1px solid var(--o-border) !important;
+    border-radius: 13px !important;
+    width: 39px !important;
+    height: 39px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+  }
+  header button svg, .topbar button svg, .menu-btn svg, #menuBtn svg, .organ-newchat-btn svg {
+    color: var(--o-text) !important;
+    stroke: var(--o-text) !important;
+    fill: none !important;
+  }
+  header button .bar, .menu-btn span, #menuBtn span {
+    background-color: var(--o-text) !important;
+  }
+  .organ-newchat-btn {
+    margin-left: auto !important;
+    flex-shrink: 0 !important;
+    cursor: pointer !important;
+  }
+
+  /* ===== MÀN HÌNH CHÀO + LOGO BAY LƠ LỬNG ===== */
+  .welcome img, .welcome svg, .empty-state img, .empty-state svg, .hero-logo, .welcome-logo {
+    animation: organFloat 3.8s ease-in-out infinite !important;
+    filter: drop-shadow(0 12px 26px rgba(59, 130, 246, 0.35)) !important;
+  }
+  .welcome h1, .welcome h2, .welcome-title, .empty-state h1, .empty-state h2, .hero-title {
+    color: var(--o-text) !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.025em !important;
+    animation: organFadeUp 0.55s var(--o-ease) both !important;
+  }
+  .welcome p, .welcome-sub, .empty-state p, .hero-sub {
+    color: var(--o-muted) !important;
+    animation: organFadeUp 0.7s var(--o-ease) both !important;
+  }
+
+  /* ===== TIN NHẮN MỚI TRƯỢT ÊM ===== */
+  .msg, .message, .chat-msg, .bubble, .message-row {
+    animation: organMsgIn 0.32s var(--o-ease) both !important;
+  }
+
+  /* ===== KHUNG NHẬP KÍNH MỜ NỔI KHỐI ===== */
+  .bottom-bar, .composer-wrap, .input-wrap, .composer-area {
+    background: transparent !important;
+    border-top: none !important;
+    padding-bottom: max(10px, env(safe-area-inset-bottom)) !important;
+  }
+  .composer, .input-box, .chat-input-box {
+    background: var(--o-surface) !important;
+    backdrop-filter: blur(20px) saturate(160%) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(160%) !important;
+    border: 1px solid var(--o-border) !important;
+    border-radius: 26px !important;
+    box-shadow: var(--o-shadow) !important;
+    color: var(--o-text) !important;
+    transition: border-color 0.25s var(--o-ease), box-shadow 0.25s var(--o-ease), background 0.25s var(--o-ease) !important;
+  }
+  .composer:focus-within, .input-box:focus-within, .chat-input-box:focus-within {
+    border-color: rgba(59, 130, 246, 0.55) !important;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.16), var(--o-shadow) !important;
+  }
+  textarea, input[type="text"], input[type="password"], input[type="email"] {
+    color: var(--o-text) !important;
+  }
+  textarea::placeholder, input::placeholder {
+    color: var(--o-muted) !important;
+  }
+
+  /* ===== NÚT CHÍNH GRADIENT XANH + QUẦNG SÁNG ===== */
+  .btn-primary, .auth-submit, .send-btn, .voice-btn, button[type="submit"] {
+    background: linear-gradient(135deg, var(--o-accent) 0%, var(--o-accent-2) 100%) !important;
+    color: #ffffff !important;
+    border: none !important;
+    box-shadow: 0 6px 20px var(--o-accent-glow) !important;
+  }
+  .voice-btn, .send-btn {
+    animation: organPulseRing 2.6s ease-in-out infinite !important;
+  }
+
+  /* ===== DRAWER TRÁI ===== */
+  .sidebar, .drawer, #sidebar, #drawer, .history-drawer {
+    background: var(--o-surface) !important;
+    backdrop-filter: blur(22px) saturate(160%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(160%) !important;
+    color: var(--o-text) !important;
+    border-right: 1px solid var(--o-border) !important;
+    box-shadow: 12px 0 40px rgba(0, 0, 0, 0.28) !important;
+    transition: transform 0.3s var(--o-ease), background 0.25s var(--o-ease) !important;
+  }
+  .sidebar input, .drawer input, #sidebar input {
+    background: var(--o-surface-2) !important;
+    color: var(--o-text) !important;
+    border: 1px solid var(--o-border) !important;
+    border-radius: 999px !important;
+  }
+
+  /* ===== MODAL ĐĂNG NHẬP / ĐĂNG KÝ ===== */
+  .modal-backdrop, .overlay, .auth-overlay {
+    backdrop-filter: blur(8px) !important;
+    -webkit-backdrop-filter: blur(8px) !important;
+    transition: opacity 0.24s ease !important;
+  }
+  .modal-card, .auth-card, .auth-modal, .dialog-card, .modal-content {
+    background: var(--o-surface-solid) !important;
+    color: var(--o-text) !important;
+    border: 1px solid var(--o-border) !important;
+    border-radius: 26px !important;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.42) !important;
+    animation: organModalIn 0.28s var(--o-ease) both !important;
+  }
+  .modal-card input, .auth-card input, .auth-modal input {
+    background: var(--o-surface-2) !important;
+    border: 1px solid var(--o-border) !important;
+    border-radius: 14px !important;
+    color: var(--o-text) !important;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease !important;
+  }
+  .modal-card input:focus, .auth-card input:focus, .auth-modal input:focus {
+    border-color: var(--o-accent) !important;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18) !important;
+    outline: none !important;
+  }
+  .modal-card a, .auth-card a, .auth-modal a, .auth-switch, .auth-link,
+  button.link, [onclick*="switchAuth"], [onclick*="toggleAuth"] {
+    color: var(--o-accent) !important;
+    font-weight: 600 !important;
+  }
+</style>
 <!DOCTYPE html>
 <html lang="vi">
 <head>
