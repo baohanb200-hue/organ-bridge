@@ -121,9 +121,37 @@ def get_ordered_candidates(requested_model: Optional[str]) -> List[str]:
     cooling = [m for m in base if MODEL_COOLDOWN_UNTIL.get(m, 0) > now]
     return healthy + cooling
 
+import base64
+from typing import Any
+
+def _extract_text_and_images(content: Any):
+    if isinstance(content, str):
+        return content, []
+    texts = []
+    img_parts = []
+    if isinstance(content, list):
+        for part in content:
+            if isinstance(part, str):
+                texts.append(part)
+            elif isinstance(part, dict):
+                ptype = part.get("type", "")
+                if ptype == "text":
+                    texts.append(str(part.get("text", "")))
+                elif ptype == "image_url":
+                    u = part.get("image_url")
+                    url = u.get("url", "") if isinstance(u, dict) else str(u or "")
+                    if url.startswith("data:image/") and ";base64," in url:
+                        header, b64 = url.split(";base64,", 1)
+                        mime = header.replace("data:", "").strip() or "image/jpeg"
+                        try:
+                            img_parts.append(types.Part.from_bytes(data=base64.b64decode(b64), mime_type=mime))
+                        except Exception:
+                            pass
+    return "\n".join(t for t in texts if t), img_parts
+
 class ChatMessage(BaseModel):
     role: str
-    content: str
+    content: Any
 
 class ChatRequest(BaseModel):
     model: Optional[str] = None
@@ -136,20 +164,29 @@ def build_prompt_and_config(req: ChatRequest):
     system_parts = [BASE_SYSTEM_PROMPT]
     lines = []
     last_user_text = ""
+    all_images = []
     for m in req.messages:
+        txt, imgs = _extract_text_and_images(m.content)
         if m.role == "system":
-            system_parts.append(m.content)
+            if txt:
+                system_parts.append(txt)
         elif m.role == "assistant":
-            lines.append(f"Assistant: {m.content}")
+            lines.append(f"Assistant: {txt}")
         else:
-            lines.append(f"User: {m.content}")
-            last_user_text = m.content
+            lines.append(f"User: {txt}")
+            last_user_text = txt
+            if imgs:
+                all_images.extend(imgs)
 
     skill_ctx = retrieve_skill_context(last_user_text)
     if skill_ctx:
         system_parts.append("Kỹ năng liên quan:\n" + skill_ctx)
 
-    prompt = "\n".join(lines) if lines else "Xin chào"
+    text_prompt = "\n".join(lines) if lines else "Xin chào"
+    if all_images:
+        prompt = [types.Part.from_text(text=text_prompt)] + all_images[-4:]
+    else:
+        prompt = text_prompt
     config = types.GenerateContentConfig(
         system_instruction="\n\n".join(system_parts),
         max_output_tokens=min(max(256, int(req.max_tokens or 8192)), 8192),
