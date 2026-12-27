@@ -164,6 +164,9 @@ class ChatRequest(BaseModel):
 
 # ===== TỰ XÓA SẠCH KÝ TỰ LẠ LATEX -> TOÁN THƯỜNG DỄ ĐỌC =====
 def clean_latex_math(text: str) -> str:
+    return text
+
+def _unused_old_clean_latex_math(text: str) -> str:
     if not text:
         return text
     t = text
@@ -231,7 +234,7 @@ def clean_latex_math(text: str) -> str:
     return t
 
 def build_prompt_and_config(req: ChatRequest):
-    system_parts = [BASE_SYSTEM_PROMPT, "QUY TẮC VIẾT TOÁN (BẮT BUỘC): TUYỆT ĐỐI KHÔNG dùng cú pháp LaTeX (không dùng dấu $, $$, \frac, \sqrt, \cdot, \left, \right, dấu ngoặc nhọn {}). Hãy viết toán bằng ký hiệu Unicode thường dễ đọc trên điện thoại: ví dụ √2, √3, x², x³, ×, ÷, ±, ≤, ≥, ≠, ⇒, ⇔, ∠, △, °, phân số viết dạng (a)/(b). Khi giải bài tập, hãy giải chi tiết từng bước rõ ràng."]
+    system_parts = [BASE_SYSTEM_PROMPT, "QUY TẮC TRÌNH BÀY TOÁN (CHUẨN KATEX): Dùng LaTeX chuẩn ($...$ cho công thức trong dòng, $$...$$ cho công thức đứng riêng căn giữa). Khi giải bài tập, trình bày rõ ràng theo mẫu: nhắc lại đề bài bằng $$...$$ -> dòng kẻ --- -> ### Các bước làm bài -> **Bước 1: ...**, **Bước 2: ...**, giải chi tiết từng dòng -> kết luận rõ -> dòng kẻ --- -> ### Một số lưu ý khi trình bày bài thi: (đánh số 1, 2, 3)."]
     lines = []
     last_user_text = ""
     all_images = []

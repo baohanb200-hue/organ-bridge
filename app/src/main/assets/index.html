@@ -12500,5 +12500,69 @@ html, body {
 })();
 </script>
 <!-- ORGAN_SERVER_TTS_END -->
+
+<!-- ORGAN_KATEX_MATH_START -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+<style>
+  .katex {
+    font-size: 1.08em !important;
+    color: #f3f4f6 !important;
+  }
+  .katex-display {
+    margin: 14px 0 !important;
+    padding: 8px 6px !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    -webkit-overflow-scrolling: touch;
+    text-align: center !important;
+  }
+  .katex-display > .katex {
+    font-size: 1.16em !important;
+    white-space: nowrap !important;
+  }
+  .message hr, .msg hr {
+    border: none !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.14) !important;
+    margin: 16px 0 !important;
+  }
+</style>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"></script>
+<script>
+(() => {
+  let timer = null;
+  function renderAllMath() {
+    if (typeof window.renderMathInElement !== "function") return;
+    const targets = document.querySelectorAll(".message, .msg, .ai-msg, .assistant, #messages, .chat-messages, main");
+    const list = targets.length ? targets : [document.body];
+    list.forEach((el) => {
+      try {
+        window.renderMathInElement(el, {
+          delimiters: [
+            { left: "$$", right: "$$", display: true },
+            { left: "\\[", right: "\\]", display: true },
+            { left: "$", right: "$", display: false },
+            { left: "\\(", right: "\\)", display: false },
+          ],
+          throwOnError: false,
+          ignoredTags: ["script", "noscript", "style", "textarea", "pre", "code"],
+        });
+      } catch (_) {}
+    });
+  }
+  function scheduleRender() {
+    clearTimeout(timer);
+    timer = setTimeout(renderAllMath, 280);
+  }
+  const obs = new MutationObserver(scheduleRender);
+  window.addEventListener("DOMContentLoaded", () => {
+    obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+    setTimeout(renderAllMath, 500);
+    setTimeout(renderAllMath, 1500);
+  });
+  setInterval(renderAllMath, 1800);
+})();
+</script>
+<!-- ORGAN_KATEX_MATH_END -->
 </body>
 </html>
