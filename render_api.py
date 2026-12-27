@@ -47,7 +47,7 @@ def get_gemini_client() -> genai.Client:
     if not api_key:
         raise HTTPException(status_code=500, detail="Chưa cấu hình GEMINI_API_KEY trong Render Environment.")
     if _CLIENT is None or _CLIENT_KEY != api_key:
-        _CLIENT = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=120000))
+        _CLIENT = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=25000))
         _CLIENT_KEY = api_key
     return _CLIENT
 
@@ -176,7 +176,9 @@ def build_prompt_and_config(req: ChatRequest):
             lines.append(f"User: {txt}")
             last_user_text = txt
             if imgs:
-                all_images.extend(imgs)
+                all_images = imgs[-2:]
+            else:
+                all_images = []
 
     skill_ctx = retrieve_skill_context(last_user_text)
     if skill_ctx:
