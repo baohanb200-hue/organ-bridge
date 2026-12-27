@@ -233,8 +233,13 @@ def _unused_old_clean_latex_math(text: str) -> str:
     t = re.sub(r"[ \t]{2,}", " ", t)
     return t
 
+
+# ORGAN_DEEPSEEK_UNIVERSAL_RULE_START
+ORGAN_UNIVERSAL_RULE = 'QUY TẮC TRÌNH BÀY CHUẨN DEEPSEEK (ÁP DỤNG CHO MỌI CÂU GIẢI TOÁN, KHOA HỌC, VIẾT CODE, SỬA LỖI): 1) Luôn dùng LaTeX chuẩn ($...$ trong dòng, $$...$$ căn giữa riêng dòng) cho công thức toán, và fenced code block có tên ngôn ngữ cho code. 2) Trình bày đúng cấu trúc: Nhắc lại đề bài/vấn đề ngắn gọn -> dòng kẻ --- -> ### Các bước làm bài (hoặc ### Cách sửa lỗi) -> **Bước 1: ...**, **Bước 2: ...**, **Bước 3: ...** giải chi tiết từng dòng -> kết luận rõ ràng (hoặc toàn bộ code hoàn chỉnh chạy được ngay) -> dòng kẻ --- -> ### Một số lưu ý quan trọng: (đánh số 1, 2, 3). 3) Khi viết dài hoặc code đầy đủ, viết trọn vẹn một lần, không dừng giữa chừng hỏi có viết tiếp không. QUY TẮC TỰ ĐỘNG SOI LỖI ẢNH/FILE (CHỦ ĐỘNG): Bất cứ khi nào người dùng gửi kèm hình ảnh, ảnh chụp màn hình, file code, log hoặc tài liệu — kể cả khi người dùng KHÔNG gõ câu hỏi hay chưa bấm hỏi gì — hãy TỰ ĐỘNG: (a) đọc kỹ toàn bộ nội dung trong ảnh/file, (b) phát hiện ngay MỌI lỗi (lỗi code, cú pháp, lệch dòng, thiếu cấu hình, cảnh báo, lỗi giải toán...), (c) nêu rõ lỗi nằm ở đâu và nguyên nhân, rồi (d) đưa luôn bản code/lời giải ĐÃ SỬA HOÀN CHỈNH theo đúng cấu trúc DeepSeek ở trên.'
+# ORGAN_DEEPSEEK_UNIVERSAL_RULE_END
+
 def build_prompt_and_config(req: ChatRequest):
-    system_parts = [BASE_SYSTEM_PROMPT, "QUY TẮC TRÌNH BÀY TOÁN (CHUẨN KATEX): Dùng LaTeX chuẩn ($...$ cho công thức trong dòng, $$...$$ cho công thức đứng riêng căn giữa). Khi giải bài tập, trình bày rõ ràng theo mẫu: nhắc lại đề bài bằng $$...$$ -> dòng kẻ --- -> ### Các bước làm bài -> **Bước 1: ...**, **Bước 2: ...**, giải chi tiết từng dòng -> kết luận rõ -> dòng kẻ --- -> ### Một số lưu ý khi trình bày bài thi: (đánh số 1, 2, 3)."]
+    system_parts = [BASE_SYSTEM_PROMPT, ORGAN_UNIVERSAL_RULE, "QUY TẮC TRÌNH BÀY TOÁN (CHUẨN KATEX): Dùng LaTeX chuẩn ($...$ cho công thức trong dòng, $$...$$ cho công thức đứng riêng căn giữa). Khi giải bài tập, trình bày rõ ràng theo mẫu: nhắc lại đề bài bằng $$...$$ -> dòng kẻ --- -> ### Các bước làm bài -> **Bước 1: ...**, **Bước 2: ...**, giải chi tiết từng dòng -> kết luận rõ -> dòng kẻ --- -> ### Một số lưu ý khi trình bày bài thi: (đánh số 1, 2, 3)."]
     lines = []
     last_user_text = ""
     all_images = []
@@ -257,9 +262,14 @@ def build_prompt_and_config(req: ChatRequest):
     if skill_ctx:
         system_parts.append("Kỹ năng liên quan:\n" + skill_ctx)
 
-    text_prompt = "\n".join(lines) if lines else "Xin chào"
+    text_prompt = "\n".join(lines).strip()
+    if all_images and (not text_prompt or text_prompt in ("User:", "User: ")):
+        text_prompt = "Hãy tự động kiểm tra kỹ ảnh/file đính kèm này. Nếu có bất kỳ lỗi nào thì chỉ rõ và sửa luôn; nếu là bài tập/code thì giải chi tiết theo từng bước."
+    elif not text_prompt:
+        text_prompt = "Xin chào"
     if all_images:
-        prompt = [types.Part.from_text(text=text_prompt)] + all_images[-4:]
+        text_prompt += "\n[CHẾ ĐỘ SOI LỖI TỰ ĐỘNG: Đọc toàn bộ ảnh/file, tự phát hiện lỗi và sửa/giải trọn vẹn ngay theo cấu trúc DeepSeek.]"
+        prompt = [types.Part.from_text(text=text_prompt)] + all_images[-2:]
     else:
         prompt = text_prompt
     config = types.GenerateContentConfig(
