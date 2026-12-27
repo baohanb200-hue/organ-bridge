@@ -160,8 +160,78 @@ class ChatRequest(BaseModel):
     temperature: Optional[float] = 0.7
     stream: Optional[bool] = False
 
+
+
+# ===== TỰ XÓA SẠCH KÝ TỰ LẠ LATEX -> TOÁN THƯỜNG DỄ ĐỌC =====
+def clean_latex_math(text: str) -> str:
+    if not text:
+        return text
+    t = text
+    # Xóa dấu $$, $, \(, \), \[, \]
+    t = t.replace("$$", "").replace("\\(", "").replace("\\)", "").replace("\\[", "").replace("\\]", "")
+    # Đổi \text{...}, \mathrm{...}, \textbf{...} -> nội dung bên trong
+    for _ in range(3):
+        t = re.sub(r"\\(?:text|mathrm|mathbf|textbf|mathit)\{([^{}]*)\}", r"\1", t)
+    # Đổi \frac{a}{b} -> (a)/(b) (lặp nhiều lần cho phân số lồng nhau)
+    for _ in range(5):
+        new_t = re.sub(r"\\d?frac\{([^{}]*)\}\{([^{}]*)\}", r"(\1)/(\2)", t)
+        if new_t == t:
+            break
+        t = new_t
+    # Đổi \sqrt{x} -> √(x) hoặc √2
+    for _ in range(4):
+        t = re.sub(r"\\sqrt\{([0-9a-zA-Z])\}", r"√\1", t)
+        new_t = re.sub(r"\\sqrt\{([^{}]*)\}", r"√(\1)", t)
+        if new_t == t:
+            break
+        t = new_t
+    # Đổi các lệnh toán thường gặp sang Unicode đẹp
+    repls = {
+        r"\cdot": " × ",
+        r"\times": " × ",
+        r"\div": " ÷ ",
+        r"\pm": " ± ",
+        r"\leq": " ≤ ",
+        r"\le": " ≤ ",
+        r"\geq": " ≥ ",
+        r"\ge": " ≥ ",
+        r"\neq": " ≠ ",
+        r"\ne": " ≠ ",
+        r"\approx": " ≈ ",
+        r"\Rightarrow": " ⇒ ",
+        r"\implies": " ⇒ ",
+        r"\Leftrightarrow": " ⇔ ",
+        r"\rightarrow": " → ",
+        r"\to": " → ",
+        r"\infty": "∞",
+        r"\pi": "π",
+        r"\alpha": "α",
+        r"\beta": "β",
+        r"\Delta": "Δ",
+        r"\angle": "∠",
+        r"\triangle": "△",
+        r"\perp": "⊥",
+        r"\parallel": "∥",
+        r"\degree": "°",
+        r"^\circ": "°",
+        r"\left": "",
+        r"\right": "",
+        r"\,": " ",
+        r"\;": " ",
+        r"\quad": " ",
+    }
+    for k, v in repls.items():
+        t = t.replace(k, v)
+    # Xóa sạch dấu $ và các lệnh \... còn sót lại
+    t = t.replace("$", "")
+    t = re.sub(r"\\[a-zA-Z]+", "", t)
+    # Xóa dấu ngoặc nhọn {} thừa do LaTeX
+    t = t.replace("{", "").replace("}", "")
+    t = re.sub(r"[ \t]{2,}", " ", t)
+    return t
+
 def build_prompt_and_config(req: ChatRequest):
-    system_parts = [BASE_SYSTEM_PROMPT]
+    system_parts = [BASE_SYSTEM_PROMPT, "QUY TẮC VIẾT TOÁN (BẮT BUỘC): TUYỆT ĐỐI KHÔNG dùng cú pháp LaTeX (không dùng dấu $, $$, \frac, \sqrt, \cdot, \left, \right, dấu ngoặc nhọn {}). Hãy viết toán bằng ký hiệu Unicode thường dễ đọc trên điện thoại: ví dụ √2, √3, x², x³, ×, ÷, ±, ≤, ≥, ≠, ⇒, ⇔, ∠, △, °, phân số viết dạng (a)/(b). Khi giải bài tập, hãy giải chi tiết từng bước rõ ràng."]
     lines = []
     last_user_text = ""
     all_images = []
