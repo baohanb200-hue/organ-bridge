@@ -173,6 +173,249 @@
     font-weight: 400;
   }
 </style>
+<style id="organ-claude-auth-css">
+  /* Ẩn popup auth cũ bị lệch, thay bằng màn hình toàn phần chuẩn 9923/9925 */
+  .auth-modal, .auth-modal.active { display: none !important; opacity: 0 !important; pointer-events: none !important; }
+
+  #organClaudeAuth {
+    position: fixed;
+    inset: 0;
+    z-index: 25000;
+    background: #141413;
+    color: #f5f5f3;
+    display: none;
+    flex-direction: column;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  #organClaudeAuth.open { display: flex; animation: ocaFade .22s ease both; }
+  html.light #organClaudeAuth, body.light #organClaudeAuth,
+  html[data-theme="light"] #organClaudeAuth, body[data-theme="light"] #organClaudeAuth {
+    background: #ffffff;
+    color: #141413;
+  }
+  @keyframes ocaFade { from { opacity: 0; } to { opacity: 1; } }
+
+  .oca-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 20px 10px;
+  }
+  .oca-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .oca-brand-icon {
+    width: 30px; height: 30px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, #3b82f6, #2563eb);
+    display: inline-flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 16px;
+  }
+  .oca-circle-btn {
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.12);
+    background: rgba(255,255,255,0.08);
+    color: inherit;
+    font-size: 20px;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer;
+  }
+  html.light .oca-circle-btn, body.light .oca-circle-btn {
+    border-color: rgba(15,23,42,0.12);
+    background: rgba(15,23,42,0.06);
+  }
+
+  .oca-step {
+    flex: 1;
+    display: none;
+    flex-direction: column;
+    padding: 10px 22px 24px;
+    max-width: 440px;
+    width: 100%;
+    margin: 0 auto;
+    box-sizing: border-box;
+  }
+  .oca-step.active { display: flex; }
+
+  .oca-hero {
+    background: #232321;
+    border-radius: 28px;
+    padding: 28px 20px;
+    margin: 10px 0 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 220px;
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+  html.light .oca-hero, body.light .oca-hero {
+    background: #f1f5f9;
+    border-color: rgba(15,23,42,0.08);
+  }
+
+  .oca-title {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 36px;
+    line-height: 1.16;
+    font-weight: 500;
+    margin: 0 0 26px;
+    letter-spacing: -0.02em;
+  }
+  .oca-title-center {
+    text-align: center;
+    font-size: 32px;
+    margin-top: 26px;
+    margin-bottom: 12px;
+  }
+  .oca-sub {
+    text-align: center;
+    font-size: 15px;
+    line-height: 1.5;
+    color: #b4b4ae;
+    margin: 0 0 6px;
+  }
+  html.light .oca-sub, body.light .oca-sub { color: #475569; }
+  .oca-sub strong { color: inherit; }
+
+  .oca-google-btn {
+    width: 100%;
+    height: 54px;
+    border-radius: 999px;
+    border: 1px solid rgba(0,0,0,0.08);
+    background: #ffffff;
+    color: #141413;
+    font-size: 16px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.16);
+  }
+  .oca-google-btn:active { transform: scale(0.98); }
+
+  .oca-divider {
+    text-align: center;
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: #9b9b95;
+    margin: 18px 0;
+  }
+
+  .oca-email-wrap {
+    display: flex;
+    align-items: center;
+    border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 999px;
+    padding: 5px 6px 5px 18px;
+    background: rgba(255,255,255,0.03);
+    height: 56px;
+    box-sizing: border-box;
+  }
+  html.light .oca-email-wrap, body.light .oca-email-wrap {
+    border-color: rgba(15,23,42,0.18);
+    background: #f8fafc;
+  }
+  .oca-email-wrap input {
+    flex: 1;
+    background: transparent !important;
+    border: none !important;
+    outline: none !important;
+    color: inherit !important;
+    font-size: 16px !important;
+    box-shadow: none !important;
+  }
+  .oca-arrow-btn {
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255,255,255,0.14);
+    color: inherit;
+    font-size: 20px;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer;
+  }
+  .oca-arrow-btn.ready {
+    background: #3b82f6;
+    color: #fff;
+  }
+
+  .oca-otp-row {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin: 26px 0 24px;
+  }
+  .oca-otp-box {
+    width: 48px;
+    height: 58px;
+    border-radius: 14px;
+    border: 1.5px solid rgba(255,255,255,0.22);
+    background: rgba(255,255,255,0.04);
+    color: inherit;
+    font-size: 24px;
+    font-weight: 600;
+    text-align: center;
+    outline: none;
+    box-sizing: border-box;
+  }
+  html.light .oca-otp-box, body.light .oca-otp-box {
+    border-color: rgba(15,23,42,0.2);
+    background: #f8fafc;
+  }
+  .oca-otp-box:focus { border-color: #3b82f6; }
+
+  .oca-white-btn {
+    width: 100%;
+    height: 52px;
+    border-radius: 999px;
+    border: none;
+    background: #f5f5f3;
+    color: #141413;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-bottom: 14px;
+  }
+  html.light .oca-white-btn, body.light .oca-white-btn {
+    background: #141413;
+    color: #ffffff;
+  }
+
+  .oca-link {
+    background: none;
+    border: none;
+    color: #60a5fa;
+    font-size: 14.5px;
+    font-weight: 500;
+    text-decoration: underline;
+    cursor: pointer;
+    margin: 4px auto;
+    display: block;
+    padding: 6px;
+  }
+
+  .oca-legal {
+    margin-top: auto;
+    padding-top: 22px;
+    text-align: center;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: #9b9b95;
+  }
+  .oca-legal a { color: inherit; text-decoration: underline; }
+</style>
 <style id="organ-modal-center-fix">
   .auth-modal, .modal-card, .auth-card, .dialog-card, .modal-content {
     position: fixed !important;
@@ -13437,6 +13680,160 @@ html, body {
   } else {
     setTimeout(runOnce, 120);
   }
+})();
+</script>
+
+<script id="organ-claude-auth-js">
+(function () {
+  var overlay, stepEmail, stepOtp, emailInput, arrowBtn, otpBoxes, emailLabel, backBtn;
+
+  function buildUI() {
+    if (document.getElementById("organClaudeAuth")) return;
+    overlay = document.createElement("div");
+    overlay.id = "organClaudeAuth";
+    overlay.innerHTML = [
+      '<div class="oca-top">',
+      '  <div style="display:flex;align-items:center;gap:12px;">',
+      '    <button type="button" class="oca-circle-btn" id="ocaBackBtn" style="display:none;" aria-label="Quay lại">←</button>',
+      '    <div class="oca-brand"><span class="oca-brand-icon">✳</span><span>organ</span></div>',
+      '  </div>',
+      '  <button type="button" class="oca-circle-btn" id="ocaCloseBtn" aria-label="Đóng">×</button>',
+      '</div>',
+
+      /* STEP 1: 9923.jpg */
+      '<div class="oca-step active" id="ocaStepEmail">',
+      '  <div class="oca-hero">',
+      '    <svg width="170" height="150" viewBox="0 0 200 170" fill="none">',
+      '      <path d="M55 72 L95 25 M70 80 L130 35 M80 88 L155 78 M72 95 L125 112" stroke="#3b82f6" stroke-width="5" stroke-linecap="round"/>',
+      '      <circle cx="95" cy="25" r="8" fill="#3b82f6"/>',
+      '      <circle cx="132" cy="34" r="9" fill="#3b82f6"/>',
+      '      <circle cx="158" cy="78" r="10" fill="#3b82f6"/>',
+      '      <circle cx="122" cy="84" r="7" fill="#60a5fa"/>',
+      '      <path d="M135 28 C115 48, 128 80, 148 92 C166 104, 152 142, 118 144 C92 146, 86 112, 72 98 C58 84, 52 128, 42 120" stroke="#f5f5f3" stroke-width="4.5" stroke-linecap="round"/>',
+      '    </svg>',
+      '  </div>',
+      '  <h1 class="oca-title">AI dành cho người giải quyết vấn đề</h1>',
+      '  <button type="button" class="oca-google-btn" id="ocaGoogleBtn">',
+      '    <svg width="20" height="20" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.1 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.1 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.3 0-9.7-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.3-2.2 4.2-4.1 5.6l6.2 5.2C41 35.5 44 30.2 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>',
+      '    <span>Tiếp tục với Google</span>',
+      '  </button>',
+      '  <div class="oca-divider">HOẶC</div>',
+      '  <div class="oca-email-wrap">',
+      '    <input type="email" id="ocaEmailInput" placeholder="Nhập email của bạn" autocomplete="email"/>',
+      '    <button type="button" class="oca-arrow-btn" id="ocaArrowBtn" aria-label="Tiếp tục">→</button>',
+      '  </div>',
+      '  <div class="oca-legal">Bằng việc tiếp tục, bạn đồng ý với <a href="#terms">Điều khoản</a> và <a href="#privacy">Chính sách quyền riêng tư</a> của organ.</div>',
+      '</div>',
+
+      /* STEP 2: 9925.jpg */
+      '<div class="oca-step" id="ocaStepOtp">',
+      '  <h1 class="oca-title oca-title-center">Kiểm tra hộp thư đến của bạn</h1>',
+      '  <p class="oca-sub">Nhấn vào liên kết đã được gửi đến<br><strong id="ocaEmailLabel"></strong> hoặc nhập mã 6 số.</p>',
+      '  <button type="button" class="oca-link" id="ocaChangeEmail">Dùng email khác</button>',
+      '  <div class="oca-otp-row">',
+      '    <input class="oca-otp-box" maxlength="1" inputmode="numeric"/>',
+      '    <input class="oca-otp-box" maxlength="1" inputmode="numeric"/>',
+      '    <input class="oca-otp-box" maxlength="1" inputmode="numeric"/>',
+      '    <input class="oca-otp-box" maxlength="1" inputmode="numeric"/>',
+      '    <input class="oca-otp-box" maxlength="1" inputmode="numeric"/>',
+      '    <input class="oca-otp-box" maxlength="1" inputmode="numeric"/>',
+      '  </div>',
+      '  <button type="button" class="oca-white-btn" id="ocaOpenMailBtn">Mở ứng dụng email</button>',
+      '  <button type="button" class="oca-link" id="ocaResendBtn">Gửi lại email</button>',
+      '  <div class="oca-legal">Bằng việc tiếp tục, bạn đồng ý với <a href="#terms">Điều khoản</a> và <a href="#privacy">Chính sách quyền riêng tư</a> của organ.</div>',
+      '</div>'
+    ].join("");
+    document.body.appendChild(overlay);
+
+    stepEmail = document.getElementById("ocaStepEmail");
+    stepOtp = document.getElementById("ocaStepOtp");
+    emailInput = document.getElementById("ocaEmailInput");
+    arrowBtn = document.getElementById("ocaArrowBtn");
+    emailLabel = document.getElementById("ocaEmailLabel");
+    backBtn = document.getElementById("ocaBackBtn");
+    otpBoxes = overlay.querySelectorAll(".oca-otp-box");
+
+    document.getElementById("ocaCloseBtn").onclick = closeAuth;
+    backBtn.onclick = showEmailStep;
+    document.getElementById("ocaChangeEmail").onclick = showEmailStep;
+
+    document.getElementById("ocaGoogleBtn").onclick = function () {
+      // Kích hoạt Google Sign-In gốc có sẵn trong app (hiện bảng chọn tài khoản Android như 9924.jpg)
+      var oldGoogle = document.querySelector(".auth-modal .google-btn, .auth-modal [onclick*='Google'], #googleSignInBtn, .google-signin-btn");
+      if (typeof window.startGoogleSignIn === "function") return window.startGoogleSignIn();
+      if (typeof window.loginWithGoogle === "function") return window.loginWithGoogle();
+      if (typeof window.handleGoogleSignIn === "function") return window.handleGoogleSignIn();
+      if (window.AndroidBridge && typeof window.AndroidBridge.signInWithGoogle === "function") return window.AndroidBridge.signInWithGoogle();
+      if (oldGoogle) return oldGoogle.click();
+      alert("Vui lòng nhấn lại sau khi hoàn tất cấu hình Google Sign-In.");
+    };
+
+    emailInput.addEventListener("input", function () {
+      var ok = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailInput.value.trim());
+      arrowBtn.classList.toggle("ready", ok);
+    });
+
+    arrowBtn.onclick = goOtpStep;
+    emailInput.addEventListener("keydown", function (e) { if (e.key === "Enter") goOtpStep(); });
+
+    otpBoxes.forEach(function (box, idx) {
+      box.addEventListener("input", function () {
+        box.value = box.value.replace(/[^0-9]/g, "");
+        if (box.value && idx < otpBoxes.length - 1) otpBoxes[idx + 1].focus();
+      });
+      box.addEventListener("keydown", function (e) {
+        if (e.key === "Backspace" && !box.value && idx > 0) otpBoxes[idx - 1].focus();
+      });
+    });
+
+    document.getElementById("ocaOpenMailBtn").onclick = function () {
+      window.location.href = "mailto:";
+    };
+    document.getElementById("ocaResendBtn").onclick = function () {
+      alert("Đã yêu cầu gửi lại email tới " + (emailInput.value.trim() || "hộp thư của bạn") + ".");
+    };
+  }
+
+  function showEmailStep() {
+    stepOtp.classList.remove("active");
+    stepEmail.classList.add("active");
+    backBtn.style.display = "none";
+  }
+
+  function goOtpStep() {
+    var em = emailInput.value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) {
+      emailInput.focus();
+      return;
+    }
+    emailLabel.textContent = em;
+    stepEmail.classList.remove("active");
+    stepOtp.classList.add("active");
+    backBtn.style.display = "inline-flex";
+    if (otpBoxes[0]) otpBoxes[0].focus();
+  }
+
+  function openAuth() {
+    buildUI();
+    showEmailStep();
+    overlay.classList.add("open");
+  }
+  function closeAuth() {
+    if (overlay) overlay.classList.remove("open");
+  }
+
+  // Ghi đè hàm mở popup đăng nhập cũ (nếu có)
+  window.openOrganAuth = openAuth;
+  document.addEventListener("click", function (e) {
+    var t = e.target && e.target.closest("button, a, div");
+    if (!t || (overlay && overlay.contains(t))) return;
+    var txt = (t.textContent || "").trim();
+    if (txt === "Đăng nhập" || txt === "Đăng ký" || t.getAttribute("onclick") && /openAuth|showAuth/i.test(t.getAttribute("onclick"))) {
+      e.preventDefault();
+      e.stopPropagation();
+      openAuth();
+    }
+  }, true);
 })();
 </script>
 </body>
