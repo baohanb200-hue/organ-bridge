@@ -12743,6 +12743,8 @@ html, body {
 
 
 
+
+
 <!-- ORGAN_ECHO_LIVE_START -->
 <style>
   #organ-echo-overlay {
@@ -12752,58 +12754,29 @@ html, body {
     display: none;
     flex-direction: column;
     justify-content: space-between;
-    padding: 20px 20px 36px;
+    padding: 20px 22px 34px;
     background: #0b0c0e;
     color: #f3f4f6;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     transition: background 0.25s ease, color 0.25s ease;
   }
   #organ-echo-overlay.is-open { display: flex; }
-
-  /* Chế độ Trắng (Sáng) tự động đồng bộ với organ */
   #organ-echo-overlay.theme-light {
     background: #ffffff;
     color: #111827;
   }
 
-  .echo-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .echo-title {
-    font-size: 18px;
-    font-weight: 700;
-  }
-  .echo-circle-btn {
-    width: 42px;
-    height: 42px;
-    border-radius: 50%;
-    border: 1px solid rgba(255,255,255,0.16);
-    background: rgba(255,255,255,0.08);
-    color: #f3f4f6;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 19px;
-    cursor: pointer;
-  }
-  #organ-echo-overlay.theme-light .echo-circle-btn {
-    border-color: rgba(17,24,39,0.12);
-    background: rgba(17,24,39,0.06);
-    color: #111827;
-  }
-
+  /* Thanh trên: chỉ chọn giọng gọn nhẹ */
   .echo-voice-row {
     display: flex;
     justify-content: center;
     gap: 8px;
-    margin-top: 10px;
+    padding-top: 8px;
   }
   .echo-voice-pill {
-    border: 1px solid rgba(255,255,255,0.16);
+    border: 1px solid rgba(255,255,255,0.14);
     background: rgba(255,255,255,0.06);
-    color: rgba(255,255,255,0.78);
+    color: rgba(255,255,255,0.75);
     border-radius: 999px;
     padding: 6px 14px;
     font-size: 12.5px;
@@ -12826,6 +12799,7 @@ html, body {
     color: #ffffff;
   }
 
+  /* Trung tâm theo ảnh 9893.jpg */
   .echo-center {
     flex: 1;
     display: flex;
@@ -12837,16 +12811,15 @@ html, body {
     padding: 0 12px;
   }
   .echo-orb {
-    width: 196px;
-    height: 196px;
+    width: 210px;
+    height: 210px;
     border-radius: 50%;
-    background: radial-gradient(circle at 35% 28%, #eef4ff 0%, #93c5fd 38%, #3b82f6 74%, #1d4ed8 100%);
-    box-shadow: 0 0 60px rgba(59,130,246,0.45);
+    background: radial-gradient(circle at 35% 28%, #eef4ff 0%, #9ec5fe 38%, #5b9bff 72%, #3b82f6 100%);
+    box-shadow: 0 0 65px rgba(59,130,246,0.42);
     animation: echoBreath 3.1s ease-in-out infinite;
   }
   #organ-echo-overlay.theme-light .echo-orb {
-    background: radial-gradient(circle at 35% 28%, #ffffff 0%, #bfdbfe 42%, #3b82f6 82%, #2563eb 100%);
-    box-shadow: 0 14px 48px rgba(37,99,235,0.28);
+    box-shadow: 0 16px 52px rgba(37,99,235,0.28);
   }
   #organ-echo-overlay.is-speaking .echo-orb {
     animation: echoPulse 0.7s ease-in-out infinite;
@@ -12858,91 +12831,125 @@ html, body {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    height: 44px;
+    gap: 7px;
+    height: 48px;
   }
   .echo-wave span {
-    width: 5px;
-    height: 14px;
+    width: 6px;
+    height: 16px;
     border-radius: 99px;
     background: #f3f4f6;
     animation: echoBar 1.1s ease-in-out infinite;
   }
   #organ-echo-overlay.theme-light .echo-wave span { background: #1d4ed8; }
-  .echo-wave span:nth-child(2) { animation-delay: 0.1s; height: 28px; }
-  .echo-wave span:nth-child(3) { animation-delay: 0.2s; height: 20px; }
-  .echo-wave span:nth-child(4) { animation-delay: 0.3s; height: 42px; }
-  .echo-wave span:nth-child(5) { animation-delay: 0.18s; height: 26px; }
-  .echo-wave span:nth-child(6) { animation-delay: 0.08s; height: 38px; }
+  .echo-wave span:nth-child(2) { animation-delay: 0.1s; height: 32px; }
+  .echo-wave span:nth-child(3) { animation-delay: 0.2s; height: 22px; }
+  .echo-wave span:nth-child(4) { animation-delay: 0.3s; height: 46px; }
+  .echo-wave span:nth-child(5) { animation-delay: 0.18s; height: 30px; }
+  .echo-wave span:nth-child(6) { animation-delay: 0.08s; height: 40px; }
   .echo-wave span:nth-child(7) { animation-delay: 0.25s; height: 20px; }
-  @keyframes echoBar { 0%, 100% { transform: scaleY(0.5); opacity: 0.65; } 50% { transform: scaleY(1.18); opacity: 1; } }
+  @keyframes echoBar { 0%, 100% { transform: scaleY(0.5); opacity: 0.7; } 50% { transform: scaleY(1.18); opacity: 1; } }
 
-  .echo-status { font-size: 24px; font-weight: 700; }
+  .echo-status { font-size: 26px; font-weight: 700; letter-spacing: -0.2px; }
   .echo-sub {
-    font-size: 14.5px;
-    opacity: 0.78;
+    font-size: 15px;
+    opacity: 0.72;
     max-width: 92%;
     line-height: 1.5;
-    max-height: 88px;
+    max-height: 82px;
     overflow: hidden;
   }
 
-  .echo-bottom {
+  /* Cụm điều khiển đáy theo ảnh 9892.jpg (đã xóa hẳn nút Sonnet) */
+  .echo-controls {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+  }
+  .echo-mic-btn {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(255,255,255,0.09);
+    color: #f3f4f6;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+  }
+  .echo-mic-btn.is-muted {
+    background: rgba(239,68,68,0.22);
+    border-color: rgba(239,68,68,0.55);
+    color: #fca5a5;
+  }
+  #organ-echo-overlay.theme-light .echo-mic-btn {
+    border-color: rgba(17,24,39,0.14);
+    background: rgba(17,24,39,0.06);
+    color: #111827;
+  }
+  #organ-echo-overlay.theme-light .echo-mic-btn.is-muted {
+    background: rgba(239,68,68,0.14);
+    border-color: rgba(239,68,68,0.45);
+    color: #dc2626;
+  }
+
+  .echo-bottom-bar {
+    width: 100%;
     display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 22px;
+    justify-content: space-between;
   }
-  .echo-main-mic {
-    width: 66px;
-    height: 66px;
+  .echo-bottom-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .echo-round-btn {
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.14);
+    background: rgba(255,255,255,0.09);
+    color: #f3f4f6;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  #organ-echo-overlay.theme-light .echo-round-btn {
+    border-color: rgba(17,24,39,0.12);
+    background: rgba(17,24,39,0.06);
+    color: #111827;
+  }
+  .echo-round-btn.is-speaker-muted {
+    opacity: 0.5;
+  }
+  .echo-close-btn {
+    width: 54px;
+    height: 54px;
     border-radius: 50%;
     border: none;
-    background: #3b82f6;
+    background: #f3f4f6;
+    color: #111214;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  #organ-echo-overlay.theme-light .echo-close-btn {
+    background: #111827;
     color: #ffffff;
-    font-size: 26px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 8px 26px rgba(59,130,246,0.4);
-    cursor: pointer;
-  }
-  .echo-main-mic.is-muted {
-    background: #ef4444;
-    box-shadow: 0 8px 26px rgba(239,68,68,0.35);
-  }
-  .echo-end-btn {
-    width: 56px;
-    height: 56px;
-    border-radius: 50%;
-    border: 1px solid rgba(255,255,255,0.2);
-    background: rgba(255,255,255,0.1);
-    color: #f3f4f6;
-    font-size: 22px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-  }
-  #organ-echo-overlay.theme-light .echo-end-btn {
-    border-color: rgba(17,24,39,0.15);
-    background: rgba(17,24,39,0.08);
-    color: #111827;
   }
 </style>
 
 <div id="organ-echo-overlay" aria-hidden="true">
-  <div>
-    <div class="echo-top">
-      <button type="button" class="echo-circle-btn" id="echo-close-btn" title="Đóng">☰</button>
-      <div class="echo-title">organ</div>
-      <button type="button" class="echo-circle-btn" id="echo-newchat-btn" title="Trò chuyện mới">+</button>
-    </div>
-    <div class="echo-voice-row">
-      <button type="button" class="echo-voice-pill" data-voice="google">Chị Google</button>
-      <button type="button" class="echo-voice-pill" data-voice="vi-VN-HoaiMyNeural">Hoài My</button>
-      <button type="button" class="echo-voice-pill" data-voice="vi-VN-NamMinhNeural">Nam Minh</button>
-    </div>
+  <div class="echo-voice-row">
+    <button type="button" class="echo-voice-pill" data-voice="google">Chị Google</button>
+    <button type="button" class="echo-voice-pill" data-voice="vi-VN-HoaiMyNeural">Hoài My</button>
+    <button type="button" class="echo-voice-pill" data-voice="vi-VN-NamMinhNeural">Nam Minh</button>
   </div>
 
   <div class="echo-center">
@@ -12954,9 +12961,29 @@ html, body {
     <div class="echo-sub" id="echo-sub">Hãy nói câu hỏi của bạn</div>
   </div>
 
-  <div class="echo-bottom">
-    <button type="button" class="echo-main-mic" id="echo-mic-btn" title="Bật/Tắt Mic">🎙️</button>
-    <button type="button" class="echo-end-btn" id="echo-end-btn" title="Thoát">✕</button>
+  <div class="echo-controls">
+    <button type="button" class="echo-mic-btn" id="echo-mic-btn" title="Bật/Tắt Mic">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="21"/>
+      </svg>
+    </button>
+
+    <div class="echo-bottom-bar">
+      <button type="button" class="echo-round-btn" id="echo-newchat-btn" title="Trò chuyện mới">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+
+      <div class="echo-bottom-right">
+        <button type="button" class="echo-round-btn" id="echo-speaker-btn" title="Tắt/Bật loa">
+          <svg id="echo-speaker-svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          </svg>
+        </button>
+        <button type="button" class="echo-close-btn" id="echo-end-btn" title="Thoát">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -12967,46 +12994,51 @@ html, body {
   const statusEl = document.getElementById("echo-status");
   const subEl = document.getElementById("echo-sub");
   const micBtn = document.getElementById("echo-mic-btn");
+  const speakerBtn = document.getElementById("echo-speaker-btn");
+  const speakerSvg = document.getElementById("echo-speaker-svg");
   const endBtn = document.getElementById("echo-end-btn");
-  const closeBtn = document.getElementById("echo-close-btn");
   const newChatBtn = document.getElementById("echo-newchat-btn");
   const voicePills = Array.from(document.querySelectorAll(".echo-voice-pill"));
 
+  const SPK_ON = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>';
+  const SPK_OFF = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>';
+
   let micOn = true;
+  let speakerOn = localStorage.getItem("organ_tts_muted") !== "1";
   let recog = null;
   let busy = false;
   let echoHistory = [];
 
-  // Đồng bộ màu Trắng / Đen tự động theo giao diện hiện tại của organ
   function syncTheme() {
-    const htmlCls = (document.documentElement.className + " " + document.body.className).toLowerCase();
-    const dataTheme = (document.documentElement.getAttribute("data-theme") || document.body.getAttribute("data-theme") || "").toLowerCase();
-    let isLight = /light|sang/.test(htmlCls + " " + dataTheme);
-    if (!isLight && !/dark|toi/.test(htmlCls + " " + dataTheme)) {
-      const bg = getComputedStyle(document.body).backgroundColor || "";
-      const m = bg.match(/\d+/g);
+    const cls = (document.documentElement.className + " " + document.body.className).toLowerCase();
+    const dt = (document.documentElement.getAttribute("data-theme") || document.body.getAttribute("data-theme") || "").toLowerCase();
+    let isLight = /light|sang/.test(cls + " " + dt);
+    if (!isLight && !/dark|toi/.test(cls + " " + dt)) {
+      const m = (getComputedStyle(document.body).backgroundColor || "").match(/\d+/g);
       if (m && m.length >= 3 && (Number(m[0]) + Number(m[1]) + Number(m[2])) > 380) isLight = true;
     }
     overlay.classList.toggle("theme-light", isLight);
   }
 
+  function syncSpeaker() {
+    speakerSvg.innerHTML = speakerOn ? SPK_ON : SPK_OFF;
+    speakerBtn.classList.toggle("is-speaker-muted", !speakerOn);
+  }
   function syncVoicePills() {
     const cur = localStorage.getItem("organ_tts_voice") || "google";
     voicePills.forEach((p) => p.classList.toggle("is-active", p.dataset.voice === cur));
   }
-  voicePills.forEach((p) => {
-    p.addEventListener("click", () => {
-      localStorage.setItem("organ_tts_voice", p.dataset.voice);
-      syncVoicePills();
-    });
-  });
+  voicePills.forEach((p) => p.addEventListener("click", () => {
+    localStorage.setItem("organ_tts_voice", p.dataset.voice);
+    syncVoicePills();
+  }));
+  syncSpeaker();
   syncVoicePills();
 
   function setStatus(main, sub) {
     statusEl.textContent = main;
     if (sub !== undefined) subEl.textContent = sub;
   }
-
   function stopListening() { try { if (recog) recog.stop(); } catch (_) {} }
 
   function startListening() {
@@ -13049,6 +13081,7 @@ html, body {
       setStatus("Mình đang nghe...", "Hãy nói câu hỏi của bạn");
       if (micOn && overlay.classList.contains("is-open")) startListening();
     };
+    if (!speakerOn) { setTimeout(finish, 1200); return; }
     if (window.__organPlayServerTts) window.__organPlayServerTts(text, finish);
     else finish();
   }
@@ -13061,7 +13094,6 @@ html, body {
     setStatus("Đang suy nghĩ...", text);
     echoHistory.push({ role: "user", content: text });
     if (echoHistory.length > 8) echoHistory = echoHistory.slice(-8);
-
     try {
       const resp = await fetch(RENDER_URL, {
         method: "POST",
@@ -13085,23 +13117,22 @@ html, body {
     }
   }
 
-  function closeEcho() {
-    overlay.classList.remove("is-open", "is-speaking");
-    stopListening();
-    if (window.__organStopServerTts) window.__organStopServerTts();
-    busy = false;
-  }
-
   window.openOrganEchoLive = () => {
     syncTheme();
+    syncSpeaker();
     syncVoicePills();
     overlay.classList.add("is-open");
     setStatus("Mình đang nghe...", "Hãy nói câu hỏi của bạn");
     startListening();
   };
 
-  closeBtn.addEventListener("click", closeEcho);
-  endBtn.addEventListener("click", closeEcho);
+  endBtn.addEventListener("click", () => {
+    overlay.classList.remove("is-open", "is-speaking");
+    stopListening();
+    if (window.__organStopServerTts) window.__organStopServerTts();
+    busy = false;
+  });
+
   newChatBtn.addEventListener("click", () => {
     echoHistory = [];
     if (window.__organStopServerTts) window.__organStopServerTts();
@@ -13109,6 +13140,7 @@ html, body {
     setStatus("Cuộc trò chuyện mới", "Hãy nói câu hỏi của bạn");
     if (micOn) startListening();
   });
+
   micBtn.addEventListener("click", () => {
     micOn = !micOn;
     micBtn.classList.toggle("is-muted", !micOn);
@@ -13121,7 +13153,13 @@ html, body {
     }
   });
 
-  // Tự mở màn hình voice khi bấm nút giọng nói hoặc chế độ Live
+  speakerBtn.addEventListener("click", () => {
+    speakerOn = !speakerOn;
+    localStorage.setItem("organ_tts_muted", speakerOn ? "0" : "1");
+    if (!speakerOn && window.__organStopServerTts) window.__organStopServerTts();
+    syncSpeaker();
+  });
+
   document.addEventListener("click", (ev) => {
     const btn = ev.target && ev.target.closest && ev.target.closest("button");
     if (!btn || btn.closest("#organ-echo-overlay")) return;
