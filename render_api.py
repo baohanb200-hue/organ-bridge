@@ -485,12 +485,17 @@ def _send_otp_email(to_email: str, code: str):
             headers={
                 "Authorization": f"Bearer {resend_key}",
                 "Content-Type": "application/json",
+                "User-Agent": "organ-ai/1.0",
             },
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=15) as resp:
-            if resp.status >= 300:
-                raise RuntimeError(f"Resend lỗi HTTP {resp.status}")
+        try:
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                if resp.status >= 300:
+                    raise RuntimeError(f"Resend lỗi HTTP {resp.status}")
+        except urllib.error.HTTPError as he:
+            detail = he.read().decode("utf-8", errors="ignore")
+            raise RuntimeError(f"Resend {he.code}: {detail}")
         return
 
     if brevo_key:
