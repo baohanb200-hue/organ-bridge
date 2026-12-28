@@ -173,6 +173,39 @@
     font-weight: 400;
   }
 </style>
+<style id="organ-light-mode-fix">
+  html.light, body.light,
+  html.light-theme, body.light-theme,
+  html.light-mode, body.light-mode,
+  html.theme-light, body.theme-light,
+  html[data-theme="light"], body[data-theme="light"] {
+    background: #f4f7fb !important;
+    background-color: #f4f7fb !important;
+    background-image: none !important;
+    color: #0f172a !important;
+  }
+  html.light #app, body.light #app,
+  html.light-theme #app, body.light-theme #app,
+  html[data-theme="light"] #app, body[data-theme="light"] #app,
+  html.light .app, body.light .app,
+  html[data-theme="light"] .app, body[data-theme="light"] .app,
+  html.light main, body.light main,
+  html[data-theme="light"] main, body[data-theme="light"] main,
+  html.light .chat-container, body.light .chat-container,
+  html[data-theme="light"] .chat-container, body[data-theme="light"] .chat-container,
+  html.light .chat-area, body.light .chat-area,
+  html[data-theme="light"] .chat-area, body[data-theme="light"] .chat-area,
+  html.light .messages, body.light .messages,
+  html[data-theme="light"] .messages, body[data-theme="light"] .messages {
+    background: #f4f7fb !important;
+    background-color: #f4f7fb !important;
+    color: #0f172a !important;
+  }
+  html.light .msg-assistant, body.light .msg-assistant,
+  html[data-theme="light"] .msg-assistant, body[data-theme="light"] .msg-assistant {
+    color: #0f172a !important;
+  }
+</style>
 <style id="organ-claude-auth-css">
   /* Ẩn popup auth cũ bị lệch, thay bằng màn hình toàn phần chuẩn 9923/9925 */
   .auth-modal, .auth-modal.active { display: none !important; opacity: 0 !important; pointer-events: none !important; }
