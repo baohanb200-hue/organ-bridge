@@ -416,6 +416,18 @@
   }
   .oca-legal a { color: inherit; text-decoration: underline; }
 </style>
+<style id="organ-backdrop-unblock">
+  /* Ẩn luôn lớp nền mờ cũ của .auth-modal để không bao giờ bị tối/khóa màn hình */
+  .auth-overlay, .auth-backdrop, #authBackdrop, #authOverlay {
+    display: none !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+  /* Đảm bảo màn hình chính luôn sáng rõ khi #organClaudeAuth chưa mở */
+  body:not(.oca-locked) > *:not(#organClaudeAuth) {
+    filter: none !important;
+  }
+</style>
 <style id="organ-modal-center-fix">
   .auth-modal, .modal-card, .auth-card, .dialog-card, .modal-content {
     position: fixed !important;
