@@ -14084,5 +14084,47 @@ html, body {
   else init();
 })();
 </script>
+
+<script id="organ-account-bridge">
+(function () {
+  var origGetActive = window.getActiveAccount;
+  function getOtpUser() {
+    try {
+      var raw = localStorage.getItem("organ_user");
+      if (!raw) return null;
+      var u = JSON.parse(raw);
+      if (u && u.email) {
+        return {
+          username: u.email,
+          email: u.email,
+          name: u.name || u.email.split("@")[0],
+          displayName: u.name || u.email.split("@")[0],
+          provider: u.provider || "email"
+        };
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  // Ghi đè getActiveAccount() để mọi chỗ trong app đều nhận tài khoản OTP
+  window.getActiveAccount = function () {
+    var existing = null;
+    try {
+      if (typeof origGetActive === "function") existing = origGetActive();
+    } catch (_) {}
+    return existing || getOtpUser();
+  };
+
+  // Khi mở popup auth cũ -> chuyển thẳng sang màn full-screen #organClaudeAuth
+  var origOpenAuth = window.openAuthModal;
+  window.openAuthModal = function (mode) {
+    if (typeof window.openOrganAuth === "function") {
+      window.openOrganAuth();
+      return;
+    }
+    if (typeof origOpenAuth === "function") origOpenAuth(mode);
+  };
+})();
+</script>
 </body>
 </html>
