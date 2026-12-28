@@ -13835,7 +13835,7 @@ html, body {
   }
 
   // Ghi đè hàm mở popup đăng nhập cũ (nếu có)
-  window.openOrganAuth = openAuth; window.closeOrganAuth = closeAuth;
+  window.openOrganAuth = openAuth; window.closeOrganAuth = closeAuth; window.closeOrganAuth = closeAuth;
   document.addEventListener("click", function (e) {
     var t = e.target && e.target.closest("button, a, div");
     if (!t || (overlay && overlay.contains(t))) return;
