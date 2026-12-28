@@ -13938,5 +13938,39 @@ html, body {
   else setTimeout(attach, 300);
 })();
 </script>
+
+<script id="organ-auto-auth-gate">
+(function () {
+  function isLoggedIn() {
+    try {
+      var u = localStorage.getItem("organ_user");
+      if (u && u.indexOf("@") !== -1) return true;
+      var badge = document.getElementById("settingsAccountSub");
+      if (badge && badge.textContent && badge.textContent.indexOf("@") !== -1) return true;
+    } catch (_) {}
+    return false;
+  }
+
+  function showGate() {
+    if (isLoggedIn()) return;
+    if (typeof window.openOrganAuth === "function") {
+      window.openOrganAuth();
+      var closeBtn = document.getElementById("ocaCloseBtn");
+      if (closeBtn) closeBtn.style.display = "none";
+      if (typeof closeAll === "function") {
+        try { closeAll(); } catch (_) {}
+      }
+    } else {
+      setTimeout(showGate, 150);
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", function () { setTimeout(showGate, 80); });
+  } else {
+    setTimeout(showGate, 80);
+  }
+})();
+</script>
 </body>
 </html>
