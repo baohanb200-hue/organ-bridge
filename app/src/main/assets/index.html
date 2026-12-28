@@ -13799,7 +13799,7 @@ html, body {
     });
 
     document.getElementById("ocaOpenMailBtn").onclick = function () {
-      window.location.href = "intent://#Intent;package=com.google.android.gm;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;end";
+      if (window.organTts && typeof window.organTts.openGmail === "function") { window.organTts.openGmail(); } else { window.open("https://mail.google.com/", "_blank"); }
     };
     document.getElementById("ocaResendBtn").onclick = function () {
       alert("Đã yêu cầu gửi lại email tới " + (emailInput.value.trim() || "hộp thư của bạn") + ".");

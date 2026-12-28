@@ -190,4 +190,28 @@ class OrganTtsBridge(
         tts = null
         ready = false
     }
+
+    @JavascriptInterface
+    fun openGmail() {
+        try {
+            val pm = context.packageManager
+            val intent = pm.getLaunchIntentForPackage("com.google.android.gm")
+                ?: android.content.Intent.makeMainSelectorActivity(
+                    android.content.Intent.ACTION_MAIN,
+                    android.content.Intent.CATEGORY_APP_EMAIL
+                )
+            intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(intent)
+        } catch (_: Exception) {
+            try {
+                val web = android.content.Intent(
+                    android.content.Intent.ACTION_VIEW,
+                    android.net.Uri.parse("https://mail.google.com/")
+                )
+                web.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(web)
+            } catch (_: Exception) {}
+        }
+    }
+
 }
