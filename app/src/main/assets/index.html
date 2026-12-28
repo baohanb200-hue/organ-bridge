@@ -13750,7 +13750,7 @@ html, body {
       '    <input class="oca-otp-box" maxlength="1" inputmode="numeric"/>',
       '    <input class="oca-otp-box" maxlength="1" inputmode="numeric"/>',
       '  </div>',
-      '  <button type="button" class="oca-white-btn" id="ocaOpenMailBtn">Mở ứng dụng email</button>',
+      '  <button type="button" class="oca-white-btn" id="ocaOpenMailBtn">Xác nhận</button>',
       '  <button type="button" class="oca-link" id="ocaResendBtn">Gửi lại email</button>',
       '  <div class="oca-legal">Bằng việc tiếp tục, bạn đồng ý với <a href="#terms">Điều khoản</a> và <a href="#privacy">Chính sách quyền riêng tư</a> của organ.</div>',
       '</div>'
@@ -13799,7 +13799,38 @@ html, body {
     });
 
     document.getElementById("ocaOpenMailBtn").onclick = function () {
-      if (window.organTts && typeof window.organTts.openGmail === "function") { window.organTts.openGmail(); } else { window.open("https://mail.google.com/", "_blank"); }
+      var emailInp = document.getElementById("ocaEmailInput");
+      var otpStep = document.getElementById("ocaStepOtp");
+      var statusEl = document.getElementById("ocaOtpStatus");
+      var boxes = otpStep ? otpStep.querySelectorAll(".oca-otp-box") : [];
+      var code = Array.prototype.map.call(boxes, function (b) { return (b.value || "").trim(); }).join("");
+      var em = emailInp ? emailInp.value.trim() : "";
+      if (code.length !== 6) {
+        if (statusEl) statusEl.textContent = "Vui lòng nhập đủ 6 số mã xác minh.";
+        return;
+      }
+      if (statusEl) statusEl.textContent = "Đang xác minh mã...";
+      fetch("https://organ-bridge.onrender.com/v1/auth/verify-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: em, code: code })
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (d.ok) {
+            try {
+              localStorage.setItem("organ_user", JSON.stringify({ email: d.email, name: d.name, provider: "email" }));
+            } catch (_) {}
+            var ov = document.getElementById("organClaudeAuth");
+            if (ov) ov.classList.remove("open");
+            location.reload();
+          } else {
+            if (statusEl) statusEl.textContent = d.error || "Mã chưa đúng, bạn kiểm tra lại nhé.";
+          }
+        })
+        .catch(function () {
+          if (statusEl) statusEl.textContent = "Lỗi kết nối khi xác minh mã.";
+        });
     };
     document.getElementById("ocaResendBtn").onclick = function () {
       alert("Đã yêu cầu gửi lại email tới " + (emailInput.value.trim() || "hộp thư của bạn") + ".");
@@ -13929,7 +13960,7 @@ html, body {
     boxes.forEach(function (box) {
       box.addEventListener("input", function () {
         var code = Array.prototype.map.call(boxes, function (b) { return b.value; }).join("");
-        if (code.length === 6) verifyRealOtp(emailInp.value.trim(), code, statusEl);
+        // Chờ người dùng bấm nút Xác nhận mới xác minh
       });
     });
   }
