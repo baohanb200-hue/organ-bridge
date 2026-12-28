@@ -455,15 +455,10 @@ class _OtpVerifyReq(_OtpBaseModel):
     code: str
 
 def _send_otp_email(to_email: str, code: str):
-    smtp_user = os.getenv("SMTP_USER", "").strip()
-    smtp_pass = os.getenv("SMTP_PASS", "").strip()
-    if not smtp_user or not smtp_pass:
-        raise RuntimeError("Chưa cấu hình SMTP_USER / SMTP_PASS trên Render.")
-
-    msg = MIMEMultipart("alternative")
-    msg["Subject"] = f"Mã đăng nhập organ của bạn: {code}"
-    msg["From"] = f"organ AI <{smtp_user}>"
-    msg["To"] = to_email
+    import json, urllib.request
+    resend_key = os.getenv("RESEND_API_KEY", "").strip()
+    brevo_key = os.getenv("BREVO_API_KEY", "").strip()
+    sender_email = os.getenv("SMTP_USER", "").strip() or "baohanb200@gmail.com"
 
     html = f"""
     <div style="background:#141413;color:#f5f5f3;font-family:Arial,sans-serif;padding:32px;border-radius:16px;max-width:460px;margin:auto;text-align:center;">
@@ -473,12 +468,56 @@ def _send_otp_email(to_email: str, code: str):
       <p style="color:#8b8b85;font-size:12px;margin-top:24px;">Nếu bạn không yêu cầu đăng nhập, hãy bỏ qua email này.</p>
     </div>
     """
-    msg.attach(MIMEText(f"Ma dang nhap organ cua ban la: {code} (het han sau 10 phut).", "plain", "utf-8"))
-    msg.attach(MIMEText(html, "html", "utf-8"))
+    subject = f"Mã đăng nhập organ của bạn: {code}"
 
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=15) as server:
-        server.login(smtp_user, smtp_pass)
-        server.sendmail(smtp_user, [to_email], msg.as_string())
+    if resend_key:
+        if resend_key.startswith("Re_"):
+            resend_key = "re_" + resend_key[3:]
+        payload = {
+            "from": "organ AI <onboarding@resend.dev>",
+            "to": [to_email],
+            "subject": subject,
+            "html": html,
+        }
+        req = urllib.request.Request(
+            "https://api.resend.com/emails",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={
+                "Authorization": f"Bearer {resend_key}",
+                "Content-Type": "application/json",
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            if resp.status >= 300:
+                raise RuntimeError(f"Resend lỗi HTTP {resp.status}")
+        return
+
+    if brevo_key:
+        payload = {
+            "sender": {"name": "organ AI", "email": sender_email},
+            "to": [{"email": to_email}],
+            "subject": subject,
+            "htmlContent": html,
+            "textContent": f"Ma dang nhap organ cua ban la: {code} (het han sau 10 phut).",
+        }
+        req = urllib.request.Request(
+            "https://api.brevo.com/v3/smtp/email",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={
+                "api-key": brevo_key,
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+            },
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            if resp.status >= 300:
+                raise RuntimeError(f"Brevo lỗi HTTP {resp.status}")
+        return
+
+    raise RuntimeError("Chưa cấu hình RESEND_API_KEY hoặc BREVO_API_KEY trên Render Environment.")
+
 
 @app.post("/v1/auth/send-otp")
 def auth_send_otp(req: _OtpSendReq):
