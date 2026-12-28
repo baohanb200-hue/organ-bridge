@@ -181,7 +181,7 @@
     position: fixed;
     inset: 0;
     z-index: 99999 !important;
-    background: #141413;
+    background: #141413 !important;
     color: #f5f5f3;
     display: none;
     flex-direction: column;
@@ -389,7 +389,7 @@
     margin-bottom: 14px;
   }
   html.light .oca-white-btn, body.light .oca-white-btn {
-    background: #141413;
+    background: #141413 !important;
     color: #ffffff;
   }
 
@@ -13799,7 +13799,7 @@ html, body {
     });
 
     document.getElementById("ocaOpenMailBtn").onclick = function () {
-      window.location.href = "mailto:";
+      window.location.href = "intent://#Intent;package=com.google.android.gm;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;end";
     };
     document.getElementById("ocaResendBtn").onclick = function () {
       alert("Đã yêu cầu gửi lại email tới " + (emailInput.value.trim() || "hộp thư của bạn") + ".");
@@ -13970,6 +13970,87 @@ html, body {
   } else {
     setTimeout(showGate, 80);
   }
+})();
+</script>
+
+<script id="organ-final-polish-js">
+(function () {
+  function getSavedUser() {
+    try {
+      var raw = localStorage.getItem("organ_user");
+      if (!raw) return null;
+      var u = JSON.parse(raw);
+      return (u && u.email) ? u : null;
+    } catch (_) { return null; }
+  }
+
+  function applyWhaleLogo() {
+    // Tự lấy đúng ảnh logo cá voi sẵn có trong trang chủ của app
+    var homeImg = document.querySelector(".welcome img, .empty-state img, img[src*='logo'], img[src*='whale'], img[alt*='organ']");
+    var whaleSrc = homeImg ? homeImg.getAttribute("src") : "";
+    if (!whaleSrc) return;
+
+    var iconBox = document.querySelector("#organClaudeAuth .oca-brand-icon");
+    if (iconBox && !iconBox.querySelector("img")) {
+      iconBox.style.background = "#ffffff";
+      iconBox.style.padding = "2px";
+      iconBox.innerHTML = '<img src="' + whaleSrc + '" alt="organ" style="width:100%;height:100%;object-fit:contain;border-radius:6px;"/>';
+    }
+    var hero = document.querySelector("#organClaudeAuth .oca-hero");
+    if (hero && !hero.querySelector("img.oca-whale-hero")) {
+      hero.innerHTML = '<img class="oca-whale-hero" src="' + whaleSrc + '" alt="organ" style="width:138px;height:138px;object-fit:contain;filter:drop-shadow(0 12px 26px rgba(59,130,246,0.35));"/>';
+    }
+  }
+
+  function applyLoggedInUser() {
+    var u = getSavedUser();
+    if (!u) return;
+
+    var displayName = u.name || u.email.split("@")[0];
+    var initial = (displayName.charAt(0) || "O").toUpperCase();
+
+    // 1. Cập nhật mục Cài đặt -> Quản lý tài khoản
+    var sub = document.getElementById("settingsAccountSub");
+    if (sub) sub.textContent = u.email;
+
+    // 2. Cập nhật dòng "U Đăng nhập" ở đáy menu trái
+    document.querySelectorAll("div, button, span").forEach(function (el) {
+      if (el.children.length === 0) {
+        var t = (el.textContent || "").trim();
+        if (t === "Đăng nhập" && el.closest(".sidebar, .drawer, #sidebar, #drawer")) {
+          el.textContent = displayName;
+        }
+        if (t === "Chưa đăng nhập") {
+          el.textContent = u.email;
+        }
+        if (t === "U" && el.closest(".sidebar, .drawer, #sidebar, #drawer")) {
+          el.textContent = initial;
+        }
+      }
+    });
+
+    // 3. Đổi placeholder khung chat thành "Hỏi organ"
+    var inp = document.querySelector("textarea, input[type='text']");
+    if (inp && (inp.placeholder || "").indexOf("Đăng nhập") !== -1) {
+      inp.placeholder = "Hỏi organ";
+    }
+
+    // 4. Đảm bảo màn hình đăng nhập không che khi đã đăng nhập
+    var ov = document.getElementById("organClaudeAuth");
+    if (ov) ov.classList.remove("open");
+  }
+
+  function init() {
+    applyWhaleLogo();
+    applyLoggedInUser();
+    setTimeout(function () {
+      applyWhaleLogo();
+      applyLoggedInUser();
+    }, 350);
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
 })();
 </script>
 </body>

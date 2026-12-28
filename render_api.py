@@ -462,7 +462,7 @@ def _send_otp_email(to_email: str, code: str):
 
     html = f"""
     <div style="background:#141413;color:#f5f5f3;font-family:Arial,sans-serif;padding:32px;border-radius:16px;max-width:460px;margin:auto;text-align:center;">
-      <h2 style="margin:0 0 12px;font-family:Georgia,serif;">Sign in to organ</h2>
+      <img src="https://raw.githubusercontent.com/baohanb200-hue/organ-bridge/main/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" alt="organ" width="64" height="64" style="display:block;margin:0 auto 14px;border-radius:16px;background:#ffffff;padding:6px;"/><h2 style="margin:0 0 12px;font-family:Georgia,serif;color:#f5f5f3;">Sign in to organ</h2>
       <p style="color:#b4b4ae;font-size:15px;margin:0 0 22px;">Nhập mã 6 số dưới đây vào ứng dụng organ (hết hạn sau 10 phút):</p>
       <div style="font-size:34px;font-weight:700;letter-spacing:8px;background:#232321;padding:14px 20px;border-radius:12px;display:inline-block;color:#60a5fa;">{code}</div>
       <p style="color:#8b8b85;font-size:12px;margin-top:24px;">Nếu bạn không yêu cầu đăng nhập, hãy bỏ qua email này.</p>
