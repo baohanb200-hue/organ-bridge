@@ -173,6 +173,93 @@
     font-weight: 400;
   }
 </style>
+<style id="organ-light-mode-fix">
+  /* ===== CHẾ ĐỘ SÁNG (body.light-mode / html[data-theme="light"]) ===== */
+  html.light-mode, body.light-mode,
+  html[data-theme="light"], body[data-theme="light"] {
+    background: #f6f8fb !important;
+    background-color: #f6f8fb !important;
+    background-image: none !important;
+    color: #0f172a !important;
+  }
+  body.light-mode header, body.light-mode .header, body.light-mode .topbar, body.light-mode .top-bar, body.light-mode .app-header,
+  html[data-theme="light"] header, html[data-theme="light"] .topbar {
+    background: #f6f8fb !important;
+    color: #0f172a !important;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.08) !important;
+  }
+  body.light-mode .brand-name, body.light-mode .app-title, body.light-mode header .title, body.light-mode header h1,
+  html[data-theme="light"] .brand-name, html[data-theme="light"] header .title {
+    color: #0f172a !important;
+  }
+  body.light-mode #app, body.light-mode .app, body.light-mode main, body.light-mode .main,
+  body.light-mode .chat-wrap, body.light-mode .chat-area, body.light-mode .chat-container,
+  body.light-mode .messages, body.light-mode .empty-state, body.light-mode .welcome, body.light-mode .welcome-screen,
+  html[data-theme="light"] #app, html[data-theme="light"] main, html[data-theme="light"] .chat-container, html[data-theme="light"] .messages {
+    background: #f6f8fb !important;
+    background-color: #f6f8fb !important;
+    color: #0f172a !important;
+  }
+  body.light-mode .sidebar, body.light-mode .drawer, body.light-mode #sidebar, body.light-mode #drawer, body.light-mode .history-drawer,
+  html[data-theme="light"] .sidebar, html[data-theme="light"] .drawer, html[data-theme="light"] #sidebar {
+    background: #ffffff !important;
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    border-right: 1px solid rgba(15, 23, 42, 0.09) !important;
+  }
+  body.light-mode .sidebar *, body.light-mode .drawer *, body.light-mode #sidebar * {
+    border-color: rgba(15, 23, 42, 0.08);
+  }
+  body.light-mode .sidebar input, body.light-mode .drawer input, body.light-mode #sidebar input {
+    background: #f1f5f9 !important;
+    color: #0f172a !important;
+  }
+  body.light-mode .composer, body.light-mode .input-box, body.light-mode .chat-input-box {
+    background: #ffffff !important;
+    border: 1px solid rgba(15, 23, 42, 0.12) !important;
+    color: #0f172a !important;
+  }
+  body.light-mode .composer textarea, body.light-mode .composer input,
+  body.light-mode .input-box textarea, body.light-mode .chat-input-box textarea {
+    color: #0f172a !important;
+  }
+  body.light-mode header button, body.light-mode .topbar button, body.light-mode .menu-btn, body.light-mode #menuBtn, body.light-mode .organ-newchat-btn {
+    background: rgba(15, 23, 42, 0.06) !important;
+    color: #0f172a !important;
+    border: 1px solid rgba(15, 23, 42, 0.10) !important;
+  }
+  body.light-mode header button svg, body.light-mode .menu-btn svg, body.light-mode #menuBtn svg, body.light-mode .organ-newchat-btn svg {
+    color: #0f172a !important;
+    stroke: #0f172a !important;
+  }
+  body.light-mode .msg-assistant, body.light-mode .assistant-msg, body.light-mode .ai-message, body.light-mode .message.assistant {
+    color: #0f172a !important;
+  }
+  body.light-mode .send-btn, body.light-mode .voice-btn {
+    background: #2563eb !important;
+    color: #ffffff !important;
+  }
+  body.light-mode #organClaudeAuth, html.light-mode #organClaudeAuth {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+  body.light-mode #organClaudeAuth .oca-hero {
+    background: #f1f5f9 !important;
+  }
+
+  /* ===== CHẾ ĐỘ TỐI MẶC ĐỊNH (không có light-mode) ===== */
+  body:not(.light-mode) #organClaudeAuth {
+    background: #141413 !important;
+    color: #f5f5f3 !important;
+  }
+  body:not(.light-mode) .sidebar, body:not(.light-mode) .drawer, body:not(.light-mode) #sidebar {
+    background: #101216 !important;
+    color: #f3f4f6 !important;
+  }
+  body:not(.light-mode) .msg-assistant, body:not(.light-mode) .assistant-msg {
+    color: #f3f4f6 !important;
+  }
+</style>
 <style id="organ-cleanup-fastvoice-css">
   /* Ẩn nút Xuất ZIP (9994.jpg) */
   button[data-action*="zip" i],
@@ -192,41 +279,7 @@
   [class*="voice-pill" i] {
     display: none !important;
   }
-</style>
-<style id="organ-light-mode-fix">
-  html.light, body.light,
-  html.light-theme, body.light-theme,
-  html.light-mode, body.light-mode,
-  html.theme-light, body.theme-light,
-  html[data-theme="light"], body[data-theme="light"] {
-    background: #f4f7fb !important;
-    background-color: #f4f7fb !important;
-    background-image: none !important;
-    color: #0f172a !important;
-  }
-  html.light #app, body.light #app,
-  html.light-theme #app, body.light-theme #app,
-  html[data-theme="light"] #app, body[data-theme="light"] #app,
-  html.light .app, body.light .app,
-  html[data-theme="light"] .app, body[data-theme="light"] .app,
-  html.light main, body.light main,
-  html[data-theme="light"] main, body[data-theme="light"] main,
-  html.light .chat-container, body.light .chat-container,
-  html[data-theme="light"] .chat-container, body[data-theme="light"] .chat-container,
-  html.light .chat-area, body.light .chat-area,
-  html[data-theme="light"] .chat-area, body[data-theme="light"] .chat-area,
-  html.light .messages, body.light .messages,
-  html[data-theme="light"] .messages, body[data-theme="light"] .messages {
-    background: #f4f7fb !important;
-    background-color: #f4f7fb !important;
-    color: #0f172a !important;
-  }
-  html.light .msg-assistant, body.light .msg-assistant,
-  html[data-theme="light"] .msg-assistant, body[data-theme="light"] .msg-assistant {
-    color: #0f172a !important;
-  }
-</style>
-<style id="organ-claude-auth-css">
+</style><style id="organ-claude-auth-css">
   /* Ẩn popup auth cũ bị lệch, thay bằng màn hình toàn phần chuẩn 9923/9925 */
   .auth-modal, .auth-modal.active { display: none !important; opacity: 0 !important; pointer-events: none !important; }
 
@@ -5455,7 +5508,7 @@
         function setTheme(mode) {
             currentThemeMode = mode;
             localStorage.setItem("organ_theme_mode", mode);
-            document.body.classList.toggle("light-mode", mode === "light");
+            document.body.classList.toggle("light-mode", mode === "light"); document.documentElement.setAttribute("data-theme", mode === "light" ? "light" : "dark"); document.documentElement.classList.toggle("light-mode", mode === "light");
             const lbl = document.getElementById("currentThemeLabel");
             if (lbl) lbl.textContent = mode === "light" ? "Sáng" : "Tối";
         }
