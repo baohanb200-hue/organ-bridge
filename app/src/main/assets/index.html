@@ -173,6 +173,26 @@
     font-weight: 400;
   }
 </style>
+<style id="organ-cleanup-fastvoice-css">
+  /* Ẩn nút Xuất ZIP (9994.jpg) */
+  button[data-action*="zip" i],
+  .export-zip-btn,
+  .zip-export-btn,
+  .btn-export-zip,
+  [id*="exportZip" i],
+  [class*="export-zip" i] {
+    display: none !important;
+  }
+  /* Ẩn hàng 3 nút chọn giọng (9992.jpg) */
+  .voice-selector,
+  .voice-picker,
+  .voice-pills,
+  .organ-voice-pills,
+  [id*="voicePill" i],
+  [class*="voice-pill" i] {
+    display: none !important;
+  }
+</style>
 <style id="organ-light-mode-fix">
   html.light, body.light,
   html.light-theme, body.light-theme,
@@ -6954,7 +6974,7 @@
             setTimeout(() => {
                 a.remove();
                 URL.revokeObjectURL(url);
-            }, 2500);
+            }, 800);
         }
 
         function buildCodeBlockElement(detectedLang, code, suggestedFileName, isStreaming = false, fullMdText = "") {
@@ -10091,7 +10111,7 @@
                     if (cursor && cursor.dataset.state === "talking") {
                         cursor.dataset.state = "idle";
                     }
-                }, 1800);
+                }, 800);
             }
         }
 
@@ -10113,7 +10133,7 @@
                     } else {
                         orb.classList.add("tucked-right");
                     }
-                }, 2000);
+                }, 800);
             };
 
             const onDown = (cx, cy) => {
@@ -10178,7 +10198,7 @@
                     if (!isExecCursorHidden) return;
                     const rect = orb.getBoundingClientRect();
                     orb.classList.add((rect.left + rect.width / 2 < window.innerWidth / 2) ? "tucked-left" : "tucked-right");
-                }, 2000);
+                }, 800);
             }
             if (window.ORGAN_NATIVE_BRIDGE) {
                 try {
@@ -10287,7 +10307,7 @@
                 } catch (e) {}
             }, 1500);
         }
-        try { setTimeout(startOverlayCommandPolling, 1800); } catch (e) {}
+        try { setTimeout(startOverlayCommandPolling, 800); } catch (e) {}
 
         let lastAdbPingInfo = null;
 
@@ -14157,6 +14177,85 @@ html, body {
     }
     if (typeof origOpenAuth === "function") origOpenAuth(mode);
   };
+})();
+</script>
+
+<script id="organ-cleanup-fastvoice-js">
+(function () {
+  function hideUnwanted() {
+    document.querySelectorAll("button, a, div").forEach(function (el) {
+      var t = (el.textContent || "").replace(/\s+/g, " ").trim();
+      if (!t) return;
+      // Ẩn nút "Xuất ZIP (...)" (9994.jpg)
+      if (/^Xuất ZIP/i.test(t) && el.tagName === "BUTTON") {
+        el.style.display = "none";
+      }
+      // Ẩn nút "Chị Google", "Hoài My", "Nam Minh" (9992.jpg)
+      if ((t === "Chị Google" || t === "Hoài My" || t === "Nam Minh") && el.tagName === "BUTTON") {
+        var row = el.parentElement;
+        if (row && row.children.length <= 4) row.style.display = "none";
+        else el.style.display = "none";
+      }
+    });
+  }
+
+  // Tăng tốc phản hồi TTS: phát ngay bằng giọng Android gốc thay vì đợi MP3 từ Render
+  function fastSpeak(text) {
+    if (!text) return;
+    try {
+      if (window.organTts && typeof window.organTts.stop === "function") window.organTts.stop();
+      if (window.organTts && typeof window.organTts.speak === "function") {
+        window.organTts.speak(text);
+        return;
+      }
+    } catch (_) {}
+    try {
+      if (window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+        var u = new SpeechSynthesisUtterance(text);
+        u.lang = "vi-VN";
+        u.rate = 1.12;
+        window.speechSynthesis.speak(u);
+      }
+    } catch (_) {}
+  }
+
+  // Đẩy nhanh tốc độ hỏi AI khi đang mở giao diện giọng nói
+  window.organFastSpeak = fastSpeak;
+  window.organFastVoiceAsk = async function (question) {
+    if (!question || !question.trim()) return "";
+    try {
+      var res = await fetch("https://organ-bridge.onrender.com/v1/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "gemini-3.5-flash-lite",
+          max_tokens: 180,
+          stream: false,
+          messages: [
+            { role: "system", content: "Trả lời cực ngắn gọn 1-2 câu tự nhiên để đọc thành tiếng, không dùng ký tự markdown." },
+            { role: "user", content: question.trim() }
+          ]
+        })
+      });
+      var data = await res.json();
+      var ans = (data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || "";
+      if (ans) fastSpeak(ans);
+      return ans;
+    } catch (_) {
+      return "";
+    }
+  };
+
+  // Chạy nhẹ nhàng khi mở app và sau mỗi thao tác bấm (không dùng MutationObserver)
+  function run() {
+    hideUnwanted();
+  }
+  document.addEventListener("click", function () { setTimeout(hideUnwanted, 120); }, true);
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", run);
+  else run();
+  setTimeout(run, 350);
+  setTimeout(run, 1000);
 })();
 </script>
 </body>
