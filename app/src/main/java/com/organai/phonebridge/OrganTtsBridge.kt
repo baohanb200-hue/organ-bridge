@@ -1,4 +1,5 @@
 package com.organai.phonebridge
+import android.widget.RemoteViews
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -222,6 +223,14 @@ class OrganTtsBridge(
         }
     }
 
+            }
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+                builder.setPriority(Notification.PRIORITY_HIGH)
+            }
+            nm.notify(2001, builder.build())
+        } catch (_: Exception) {}
+    }
+
 
     @JavascriptInterface
     fun showDoneNotification(title: String, message: String) {
@@ -257,28 +266,41 @@ class OrganTtsBridge(
                 PendingIntent.getActivity(ctx, 2001, launchIntent, piFlags)
             } else null
 
+            val safeTitle = if (title.isBlank()) "Hoàn thành" else title
+            val safeMsg = if (message.isBlank()) "organ đã hoàn thành yêu cầu của bạn." else message.take(140)
+            val iconRes = ctx.applicationInfo.icon
+
+            val rv = RemoteViews(ctx.packageName, R.layout.notif_organ_done).apply {
+                setImageViewResource(R.id.organ_notif_small_icon, iconRes)
+                setImageViewResource(R.id.organ_notif_big_icon, iconRes)
+                setTextViewText(R.id.organ_notif_header, "organ • vừa xong")
+                setTextViewText(R.id.organ_notif_title, safeTitle)
+                setTextViewText(R.id.organ_notif_text, safeMsg)
+                if (pendingIntent != null) {
+                    setOnClickPendingIntent(R.id.organ_notif_btn_view, pendingIntent)
+                    setOnClickPendingIntent(R.id.organ_notif_root, pendingIntent)
+                }
+            }
+
             val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 Notification.Builder(ctx, channelId)
             } else {
                 Notification.Builder(ctx)
             }
-            val iconRes = ctx.applicationInfo.icon
-            val safeTitle = if (title.isBlank()) "Hoàn thành" else title
-            val safeMsg = if (message.isBlank()) "organ đã hoàn thành yêu cầu của bạn." else message.take(140)
             builder.setSmallIcon(iconRes)
                 .setContentTitle(safeTitle)
                 .setContentText(safeMsg)
-                .setStyle(Notification.BigTextStyle().bigText(safeMsg))
                 .setAutoCancel(true)
-            try {
-                val bmp = BitmapFactory.decodeResource(ctx.resources, iconRes)
-                if (bmp != null) builder.setLargeIcon(bmp)
-            } catch (_: Exception) {}
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                builder.setCustomContentView(rv)
+                builder.setCustomBigContentView(rv)
+                builder.setCustomHeadsUpContentView(rv)
+            } else {
+                @Suppress("DEPRECATION")
+                builder.setContent(rv)
+            }
             if (pendingIntent != null) {
                 builder.setContentIntent(pendingIntent)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    builder.addAction(Notification.Action.Builder(0, "Xem", pendingIntent).build())
-                }
             }
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
                 builder.setPriority(Notification.PRIORITY_HIGH)
