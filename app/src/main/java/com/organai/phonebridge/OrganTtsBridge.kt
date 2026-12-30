@@ -1,4 +1,12 @@
 package com.organai.phonebridge
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.BitmapFactory
+import android.os.Build
 
 import android.content.Context
 import android.media.AudioAttributes
@@ -212,6 +220,71 @@ class OrganTtsBridge(
                 context.startActivity(web)
             } catch (_: Exception) {}
         }
+    }
+
+
+    @JavascriptInterface
+    fun showDoneNotification(title: String, message: String) {
+        try {
+            val ctx: Context = context
+            if (Build.VERSION.SDK_INT >= 33 &&
+                ctx.checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED
+            ) {
+                return
+            }
+            val channelId = "organ_done_channel"
+            val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val ch = NotificationChannel(
+                    channelId,
+                    "Hoàn thành tác vụ organ",
+                    NotificationManager.IMPORTANCE_HIGH
+                ).apply {
+                    description = "Thông báo khi organ hoàn thành trả lời hoặc tác vụ"
+                    enableVibration(true)
+                }
+                nm.createNotificationChannel(ch)
+            }
+            val launchIntent = ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)?.apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            }
+            val piFlags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            } else {
+                PendingIntent.FLAG_UPDATE_CURRENT
+            }
+            val pendingIntent = if (launchIntent != null) {
+                PendingIntent.getActivity(ctx, 2001, launchIntent, piFlags)
+            } else null
+
+            val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                Notification.Builder(ctx, channelId)
+            } else {
+                Notification.Builder(ctx)
+            }
+            val iconRes = ctx.applicationInfo.icon
+            val safeTitle = if (title.isBlank()) "Hoàn thành" else title
+            val safeMsg = if (message.isBlank()) "organ đã hoàn thành yêu cầu của bạn." else message.take(140)
+            builder.setSmallIcon(iconRes)
+                .setContentTitle(safeTitle)
+                .setContentText(safeMsg)
+                .setStyle(Notification.BigTextStyle().bigText(safeMsg))
+                .setAutoCancel(true)
+            try {
+                val bmp = BitmapFactory.decodeResource(ctx.resources, iconRes)
+                if (bmp != null) builder.setLargeIcon(bmp)
+            } catch (_: Exception) {}
+            if (pendingIntent != null) {
+                builder.setContentIntent(pendingIntent)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    builder.addAction(Notification.Action.Builder(0, "Xem", pendingIntent).build())
+                }
+            }
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+                builder.setPriority(Notification.PRIORITY_HIGH)
+            }
+            nm.notify(2001, builder.build())
+        } catch (_: Exception) {}
     }
 
 }

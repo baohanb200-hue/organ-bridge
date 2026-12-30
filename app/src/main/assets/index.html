@@ -14311,5 +14311,40 @@ html, body {
   setTimeout(run, 1000);
 })();
 </script>
+
+<script id="organ-done-notif">
+(function(){
+  if (window.__organDoneNotifHooked) return;
+  window.__organDoneNotifHooked = true;
+  window.organNotifyDone = function(msg) {
+    try {
+      if (window.OrganTtsBridge && typeof window.OrganTtsBridge.showDoneNotification === "function") {
+        window.OrganTtsBridge.showDoneNotification("Hoàn thành", msg || "organ đã hoàn thành yêu cầu của bạn.");
+      }
+    } catch (e) {}
+  };
+  var origFetch = window.fetch;
+  if (typeof origFetch === "function") {
+    window.fetch = function() {
+      var args = arguments;
+      var url = "";
+      try {
+        url = typeof args[0] === "string" ? args[0] : (args[0] && args[0].url ? args[0].url : "");
+      } catch (e) {}
+      var p = origFetch.apply(this, args);
+      if (url.indexOf("/v1/chat/completions") !== -1) {
+        p.then(function(res) {
+          if (!res || !res.ok || typeof res.clone !== "function") return;
+          var copy = res.clone();
+          copy.text().then(function() {
+            window.organNotifyDone("organ đã trả lời xong. Nhấn Xem để đọc ngay.");
+          }).catch(function(){});
+        }).catch(function(){});
+      }
+      return p;
+    };
+  }
+})();
+</script>
 </body>
 </html>
