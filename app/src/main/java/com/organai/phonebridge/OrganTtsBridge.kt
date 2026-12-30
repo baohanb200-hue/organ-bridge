@@ -223,13 +223,7 @@ class OrganTtsBridge(
         }
     }
 
-            }
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-                builder.setPriority(Notification.PRIORITY_HIGH)
-            }
-            nm.notify(2001, builder.build())
-        } catch (_: Exception) {}
-    }
+
 
 
     @JavascriptInterface
@@ -270,17 +264,9 @@ class OrganTtsBridge(
             val safeMsg = if (message.isBlank()) "organ đã hoàn thành yêu cầu của bạn." else message.take(140)
             val iconRes = ctx.applicationInfo.icon
 
-            val rv = RemoteViews(ctx.packageName, R.layout.notif_organ_done).apply {
-                setImageViewResource(R.id.organ_notif_small_icon, iconRes)
-                setImageViewResource(R.id.organ_notif_big_icon, iconRes)
-                setTextViewText(R.id.organ_notif_header, "organ • vừa xong")
-                setTextViewText(R.id.organ_notif_title, safeTitle)
-                setTextViewText(R.id.organ_notif_text, safeMsg)
-                if (pendingIntent != null) {
-                    setOnClickPendingIntent(R.id.organ_notif_btn_view, pendingIntent)
-                    setOnClickPendingIntent(R.id.organ_notif_root, pendingIntent)
-                }
-            }
+            val res = ctx.resources
+            val pkg = ctx.packageName
+            val layoutId = res.getIdentifier("notif_organ_done", "layout", pkg)
 
             val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 Notification.Builder(ctx, channelId)
@@ -291,14 +277,37 @@ class OrganTtsBridge(
                 .setContentTitle(safeTitle)
                 .setContentText(safeMsg)
                 .setAutoCancel(true)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                builder.setCustomContentView(rv)
-                builder.setCustomBigContentView(rv)
-                builder.setCustomHeadsUpContentView(rv)
-            } else {
-                @Suppress("DEPRECATION")
-                builder.setContent(rv)
+
+            if (layoutId != 0) {
+                val rv = RemoteViews(pkg, layoutId)
+                val idSmall = res.getIdentifier("organ_notif_small_icon", "id", pkg)
+                val idBig = res.getIdentifier("organ_notif_big_icon", "id", pkg)
+                val idHeader = res.getIdentifier("organ_notif_header", "id", pkg)
+                val idTitle = res.getIdentifier("organ_notif_title", "id", pkg)
+                val idText = res.getIdentifier("organ_notif_text", "id", pkg)
+                val idBtn = res.getIdentifier("organ_notif_btn_view", "id", pkg)
+                val idRoot = res.getIdentifier("organ_notif_root", "id", pkg)
+
+                if (idSmall != 0) rv.setImageViewResource(idSmall, iconRes)
+                if (idBig != 0) rv.setImageViewResource(idBig, iconRes)
+                if (idHeader != 0) rv.setTextViewText(idHeader, "organ • vừa xong")
+                if (idTitle != 0) rv.setTextViewText(idTitle, safeTitle)
+                if (idText != 0) rv.setTextViewText(idText, safeMsg)
+                if (pendingIntent != null) {
+                    if (idBtn != 0) rv.setOnClickPendingIntent(idBtn, pendingIntent)
+                    if (idRoot != 0) rv.setOnClickPendingIntent(idRoot, pendingIntent)
+                }
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    builder.setCustomContentView(rv)
+                    builder.setCustomBigContentView(rv)
+                    builder.setCustomHeadsUpContentView(rv)
+                } else {
+                    @Suppress("DEPRECATION")
+                    builder.setContent(rv)
+                }
             }
+
             if (pendingIntent != null) {
                 builder.setContentIntent(pendingIntent)
             }
